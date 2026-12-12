@@ -1,4 +1,17 @@
-import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
+
+// Resolve the project-root .env from this file rather than from process.cwd().
+// A cwd-relative load silently yields empty keys whenever the API is started
+// from another directory, which then surfaces in the UI as "not configured".
+const rootEnv = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../.env",
+);
+if (dotenv.config({ path: rootEnv }).error) {
+  dotenv.config(); // no root .env — fall back to one in the working directory
+}
 
 function num(value: string | undefined, fallback: number) {
   const n = Number(value);
