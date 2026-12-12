@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
+import { ArrowLeft, GitBranch, Loader2, RefreshCw } from "lucide-react";
+import { api, ApiError, type RepoSummary } from "@/lib/api";
+import { ErrorState, FullPageSpinner } from "@/components/app/States";
+import { StatusChip } from "./Dashboard";
+import { clsx } from "@/lib/clsx";
+
+export type RepoCtx = { repo: RepoSummary; refresh: () => void };
+
+export function useRepo() {
+  return useOutletContext<RepoCtx>();
+}
+
+const tabs = [
+  { to: ".", label: "Overview", end: true },
+  { to: "architecture", label: "Architecture" },
+  { to: "assistant", label: "Assistant" },
+  { to: "impact", label: "Impact" },
+  { to: "docs", label: "Docs" },
+];
+
+export default function RepoLayout() {
+  const { repoId } = useParams<{ repoId: string }>();
+  const [repo, setRepo] = useState<RepoSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!repoId) return;
+    setRefreshing(true);
+    try {
+      const next = await api.getRepo(repoId);
+      setRepo(next);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load the repository.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [repoId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // While indexing, poll so the header status and counts stay live.
+  useEffect(() => {
+    if (!repo || (repo.status !== "indexing" && repo.status !== "pending")) return;
+    const t = setInterval(() => void load(), 3000);
+    return () => clearInterval(t);
+  }, [repo, load]);
+
+  if (error && !repo) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Link
+          to="/app"
+          className="inline-flex w-fit items-center gap-1.5 font-sans text-[12.5px] text-muted hover:text-ink"
+        >
+          <ArrowLeft size={13} />
+          Back to repositories
+        </Link>
+        <ErrorState
+          message={error}
+          action={
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="font-sans text-[12.5px] font-medium text-ink underline underline-offset-2"
+            >
+              Try again
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (!repo) return <FullPageSpinner label="Opening repository…" />;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            to="/app"
+            className="inline-flex items-center gap-1.5 font-sans text-[12px] text-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft size={12} />
+            Repositories
+          </Link>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[24px] font-semibold tracking-[-0.04em] text-ink">
+              {repo.full_name}
+            </h1>
+            <StatusChip status={repo.status} />
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1 font-mono text-[10.5px] text-muted">
+              <GitBranch size={10} />
+              {repo.default_branch}
+            </span>
+            <span className="type-eyebrow">
+              {repo.file_count > 0 ? `${repo.file_count} files indexed` : "Awaiting index"}
+            </span>
+            {repo.indexed_at && (
+              <span className="type-eyebrow">
+                Indexed {new Date(repo.indexed_at).toLocaleString()}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-muted transition-colors hover:text-ink"
+        >
+          {refreshing ? (
+            <Loader2 size={12} className="animate-spin" />
+          ) : (
+            <RefreshCw size={12} />
+          )}
+          Refresh
+        </button>
+      </div>
+
+      <nav className="flex gap-1 overflow-x-auto border-b border-line no-scrollbar" aria-label="Repository">
+        {tabs.map((t) => (
+          <NavLink
+            key={t.label}
+            to={t.to}
+            end={t.end}
+            className={({ isActive }) =>
+              clsx(
+                "relative shrink-0 px-3 py-2.5 font-sans text-[13px] transition-colors",
+                isActive
+                  ? "font-medium text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full after:bg-rose"
+                  : "text-muted hover:text-ink",
+              )
+            }
+          >
+            {t.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <Outlet context={{ repo, refresh: () => void load() } satisfies RepoCtx} />
+    </div>
+  );
+}

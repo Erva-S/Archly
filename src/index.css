@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   Archly design tokens — taken from the reference build
+   ------------------------------------------------------------------ */
+:root {
+  --ink: #302735;
+  --muted: #827985;
+  --line: #eae5e7;
+  --surface: #ffffff;
+  --canvas: #faf8f6;
+  --rose: #c78fa3;
+  --lilac: #a98bae;
+  --blush: #f6edf1;
+  --sage: #789b86;
+  --tan: #c69b63;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: "blwf" on, "cv03" on, "cv04" on, "cv09" on, "cv11" on;
+  }
+
+  ::selection {
+    background: var(--blush);
+    color: var(--ink);
+  }
+
+  section {
+    scroll-margin-top: 90px;
+  }
+
+  /* Focus ring that matches the palette rather than the browser default */
+  :focus-visible {
+    outline: 2px solid var(--rose);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Type scale from the reference: DM Sans 600, -0.045em, 1.06 / 1.12 */
+  .type-h1 {
+    @apply font-display font-semibold;
+    font-size: 42px;
+    line-height: 1.06;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  @screen nav {
+    .type-h1 {
+      font-size: 52px;
+    }
+  }
+  @media (min-width: 1200px) {
+    .type-h1 {
+      font-size: 64px;
+    }
+  }
+
+  .type-h2 {
+    @apply font-display font-semibold;
+    font-size: 32px;
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  @screen nav {
+    .type-h2 {
+      font-size: 38px;
+    }
+  }
+  @media (min-width: 1200px) {
+    .type-h2 {
+      font-size: 44px;
+    }
+  }
+
+  .type-h3 {
+    @apply font-display font-semibold text-[22px] leading-[1.25] tracking-[0em];
+  }
+
+  .type-body {
+    @apply font-sans text-[15px] leading-[1.7] text-muted;
+  }
+
+  /* Hero lead runs 17px / 1.75em in the reference */
+  .type-lead {
+    @apply font-sans text-[17px] leading-[1.75] text-muted;
+  }
+
+  .type-eyebrow {
+    @apply font-sans text-[10px] leading-[1.5] text-muted;
+    letter-spacing: 0.04em;
+  }
+
+  .type-hand {
+    @apply font-hand text-[23px] font-medium leading-[1.2] text-lilac;
+  }
+
+  .type-ui {
+    @apply font-sans text-[13px] font-medium leading-[1.4] text-ink;
+  }
+
+  .type-mono {
+    @apply font-mono text-[9px] leading-[1.6];
+  }
+
+  /* Section shell: 96px desktop / 72px tablet / 64px mobile padding, 1184 max width */
+  .section-shell {
+    @apply relative flex w-full flex-col items-center px-6 py-[64px];
+  }
+  @screen nav {
+    .section-shell {
+      @apply px-10 py-[72px];
+    }
+  }
+  @media (min-width: 1200px) {
+    .section-shell {
+      @apply px-16 py-[96px];
+    }
+  }
+
+  .section-inner {
+    @apply mx-auto flex w-full max-w-content flex-col items-start gap-12;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Thin scrollbars inside product mockups */
+.mock-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.mock-scroll::-webkit-scrollbar-thumb {
+  background: #eae5e7;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
