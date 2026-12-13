@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test": "tsx tests/analyzer.test.mts",
+    "db:apply": "node scripts/db.mjs",
+    "db:check": "node scripts/db.mjs --check",
     "start": "tsx server/index.ts"
   },
   "dependencies": {

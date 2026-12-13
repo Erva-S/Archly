@@ -82,23 +82,38 @@ alter table public.repo_docs  enable row level security;
 drop policy if exists "repos are owned by their user" on public.repos;
 create policy "repos are owned by their user"
   on public.repos for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "files follow repo ownership" on public.repo_files;
 create policy "files follow repo ownership"
   on public.repo_files for all
-  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()))
-  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()));
+  to authenticated
+  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())))
+  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())));
 
 drop policy if exists "edges follow repo ownership" on public.repo_edges;
 create policy "edges follow repo ownership"
   on public.repo_edges for all
-  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()))
-  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()));
+  to authenticated
+  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())))
+  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())));
 
 drop policy if exists "docs follow repo ownership" on public.repo_docs;
 create policy "docs follow repo ownership"
   on public.repo_docs for all
-  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()))
-  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = auth.uid()));
+  to authenticated
+  using (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())))
+  with check (exists (select 1 from public.repos r where r.id = repo_id and r.user_id = (select auth.uid())));
+
+-- =====================================================================
+-- Grants & PostgREST schema cache reload
+-- =====================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all on public.repos, public.repo_files, public.repo_edges, public.repo_docs to service_role;
+grant usage, select on sequence public.repo_files_id_seq, public.repo_edges_id_seq to service_role;
+grant select, insert, update, delete on public.repos, public.repo_files, public.repo_edges, public.repo_docs to authenticated;
+grant usage, select on sequence public.repo_files_id_seq, public.repo_edges_id_seq to authenticated;
+
+notify pgrst, 'reload schema';
