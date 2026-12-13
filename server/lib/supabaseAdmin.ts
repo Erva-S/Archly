@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { env, has } from "./env";
+import { env, has } from "./env.js";
 
 /**
  * Service role client. This module is server-only — the key must never be

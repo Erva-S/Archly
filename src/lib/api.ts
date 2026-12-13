@@ -4,9 +4,14 @@ export type RepoStatus = "pending" | "indexing" | "ready" | "failed";
 
 export type RepoSummary = {
   id: string;
+  owner: string | null;
+  name: string | null;
   full_name: string;
   description: string | null;
   default_branch: string;
+  commit_sha: string | null;
+  visibility: "public" | "private";
+  import_source: "public_url" | "github_oauth";
   status: RepoStatus;
   file_count: number;
   languages: Record<string, number>;
@@ -15,6 +20,27 @@ export type RepoSummary = {
   error: string | null;
   indexed_at: string | null;
   created_at: string;
+};
+
+export type GithubConnectionState = {
+  oauthConfigured: boolean;
+  connected: boolean;
+  connection: {
+    github_login: string;
+    avatar_url: string | null;
+    scopes: string;
+    has_private_scope: boolean;
+    connected_at: string;
+  } | null;
+};
+
+export type GithubRepoItem = {
+  owner: string;
+  name: string;
+  full_name: string;
+  description: string | null;
+  private: boolean;
+  default_branch: string;
 };
 
 export type RepoFile = {
@@ -112,7 +138,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => request<{ ok: boolean; github: boolean; gemini: boolean }>("/health"),
+  health: () =>
+    request<{ ok: boolean; github: boolean; githubOAuth: boolean; gemini: boolean }>("/health"),
 
   listRepos: () => request<RepoSummary[]>("/repos"),
   getRepo: (id: string) => request<RepoSummary>(`/repos/${id}`),
@@ -121,15 +148,26 @@ export const api = {
       `/repos/${id}/status`,
     ),
 
-  githubRepos: () =>
-    request<{ full_name: string; description: string | null; private: boolean }[]>(
-      "/github/repos",
-    ),
+  githubConnection: () => request<GithubConnectionState>("/github/connection"),
+  startGithubOAuth: (includePrivate: boolean) =>
+    request<{ url: string }>("/github/oauth/start", {
+      method: "POST",
+      body: JSON.stringify({ include_private: includePrivate }),
+    }),
+  disconnectGithub: () =>
+    request<void>("/github/connection", { method: "DELETE" }),
+  githubRepos: () => request<GithubRepoItem[]>("/github/repos"),
 
-  importRepo: (fullName: string) =>
+  importPublicUrl: (url: string, reanalyze = false) =>
     request<RepoSummary>("/repos", {
       method: "POST",
-      body: JSON.stringify({ full_name: fullName }),
+      body: JSON.stringify({ source: "public_url", url, reanalyze }),
+    }),
+
+  importGithubRepo: (fullName: string, reanalyze = false) =>
+    request<RepoSummary>("/repos", {
+      method: "POST",
+      body: JSON.stringify({ source: "github_oauth", full_name: fullName, reanalyze }),
     }),
 
   deleteRepo: (id: string) =>

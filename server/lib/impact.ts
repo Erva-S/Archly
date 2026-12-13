@@ -1,4 +1,4 @@
-export { impactFor } from "./analyze";
+export { impactFor } from "./analyze.js";
 
 /** Cheap heuristic used only for a risk hint, never for the graph itself. */
 export function isEntryPointHint(path: string): boolean {

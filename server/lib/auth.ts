@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { requireAdmin } from "./supabaseAdmin";
+import { requireAdmin } from "./supabaseAdmin.js";
 
 export type AuthedRequest = Request & { userId?: string };
 

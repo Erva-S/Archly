@@ -4,7 +4,9 @@ import {
   ArrowUpRight,
   FolderGit2,
   GitBranch,
+  Globe,
   Loader2,
+  Lock,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -136,10 +138,23 @@ export default function Dashboard() {
                   <p className="truncate font-display text-[15px] font-semibold text-ink">
                     {repo.full_name}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-muted">
-                    <GitBranch size={9} />
-                    {repo.default_branch}
-                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted">
+                    <span className="flex items-center gap-1">
+                      <GitBranch size={9} />
+                      {repo.default_branch}
+                    </span>
+                    {repo.commit_sha && (
+                      <span>{repo.commit_sha.slice(0, 7)}</span>
+                    )}
+                    <span className="inline-flex items-center gap-0.5 font-sans text-[10px]">
+                      {repo.visibility === "private" ? (
+                        <Lock size={9} />
+                      ) : (
+                        <Globe size={9} />
+                      )}
+                      {repo.visibility === "private" ? "Private" : "Public"}
+                    </span>
+                  </div>
                 </Link>
                 <StatusChip status={repo.status} />
               </div>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
-import { ArrowLeft, GitBranch, Loader2, RefreshCw } from "lucide-react";
+import { ArrowLeft, GitBranch, Globe, Loader2, Lock, RefreshCw } from "lucide-react";
 import { api, ApiError, type RepoSummary } from "@/lib/api";
 import { ErrorState, FullPageSpinner } from "@/components/app/States";
+import { Chip } from "@/components/ui";
 import { StatusChip } from "./Dashboard";
 import { clsx } from "@/lib/clsx";
 
@@ -94,6 +95,10 @@ export default function RepoLayout() {
             <h1 className="font-display text-[24px] font-semibold tracking-[-0.04em] text-ink">
               {repo.full_name}
             </h1>
+            <Chip tone={repo.visibility === "private" ? "rose" : "neutral"}>
+              {repo.visibility === "private" ? <Lock size={9} /> : <Globe size={9} />}
+              {repo.visibility === "private" ? "Private" : "Public"}
+            </Chip>
             <StatusChip status={repo.status} />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3">
@@ -101,6 +106,11 @@ export default function RepoLayout() {
               <GitBranch size={10} />
               {repo.default_branch}
             </span>
+            {repo.commit_sha && (
+              <span className="font-mono text-[10.5px] text-muted">
+                @{repo.commit_sha.slice(0, 7)}
+              </span>
+            )}
             <span className="type-eyebrow">
               {repo.file_count > 0 ? `${repo.file_count} files indexed` : "Awaiting index"}
             </span>

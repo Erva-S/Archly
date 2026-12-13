@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { env, has } from "./env";
-import { HttpError } from "./supabaseAdmin";
+import { env, has } from "./env.js";
+import { HttpError } from "./supabaseAdmin.js";
 
 const client = has.gemini ? new GoogleGenerativeAI(env.geminiApiKey) : null;
 

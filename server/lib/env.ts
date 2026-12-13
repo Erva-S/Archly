@@ -27,6 +27,9 @@ export const env = {
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
 
   githubToken: process.env.GITHUB_TOKEN ?? "",
+  githubClientId: process.env.GITHUB_CLIENT_ID ?? "",
+  githubClientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
+  githubOAuthRedirectUri: process.env.GITHUB_OAUTH_REDIRECT_URI ?? "",
 
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
@@ -39,5 +42,6 @@ export const env = {
 export const has = {
   supabase: Boolean(env.supabaseUrl && env.supabaseServiceRoleKey),
   github: Boolean(env.githubToken),
+  githubOAuth: Boolean(env.githubClientId && env.githubClientSecret),
   gemini: Boolean(env.geminiApiKey),
 };

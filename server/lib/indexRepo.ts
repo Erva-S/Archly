@@ -1,14 +1,14 @@
-import { requireAdmin, HttpError } from "./supabaseAdmin";
-import { env } from "./env";
-import { getTree, getFile } from "./github";
+import { requireAdmin, HttpError } from "./supabaseAdmin.js";
+import { env } from "./env.js";
+import { getTree, getFile } from "./github.js";
 import {
   buildAnalysis,
   extractImports,
   languageFor,
   shouldIndex,
   type AnalyzedFile,
-} from "./analyze";
-import { embedTexts, geminiReady } from "./gemini";
+} from "./analyze.js";
+import { embedTexts, geminiReady } from "./gemini.js";
 
 async function mapLimit<T, R>(
   items: T[],
@@ -29,15 +29,25 @@ async function mapLimit<T, R>(
   return out;
 }
 
+export type IndexJobParams = {
+  repoId: string;
+  fullName: string;
+  refOrSha: string;
+  isPrivate: boolean;
+  token?: string;
+};
+
 /**
- * Full import pipeline. Runs detached from the HTTP request so the client can
- * poll /status while it works.
+ * Full import pipeline shared by both Public URL import and Connected GitHub
+ * account import. Runs detached from the HTTP request so the client can poll /status.
  */
-export async function indexRepository(
-  repoId: string,
-  fullName: string,
-  branch: string,
-) {
+export async function indexRepository({
+  repoId,
+  fullName,
+  refOrSha,
+  isPrivate,
+  token,
+}: IndexJobParams) {
   const db = requireAdmin();
 
   try {
@@ -46,7 +56,7 @@ export async function indexRepository(
       .update({ status: "indexing", error: null })
       .eq("id", repoId);
 
-    const tree = await getTree(fullName, branch);
+    const { entries: tree } = await getTree(fullName, refOrSha, token);
     const candidates = tree
       .filter((entry) => shouldIndex(entry.path, entry.size))
       .sort((a, b) => a.size - b.size)
@@ -62,7 +72,10 @@ export async function indexRepository(
     const files: AnalyzedFile[] = await mapLimit(candidates, 6, async (entry) => {
       let content: string | null = null;
       try {
-        const raw = await getFile(fullName, entry.path, branch);
+        const raw = await getFile(fullName, entry.path, refOrSha, {
+          isPrivate,
+          token,
+        });
         content = raw.slice(0, env.maxFileBytes);
       } catch {
         content = null; // a single unreadable file must not fail the import
@@ -77,6 +90,13 @@ export async function indexRepository(
     });
 
     const readable = files.filter((f) => f.content !== null);
+    if (readable.length === 0) {
+      throw new HttpError(
+        422,
+        "Could not read any source files from this repository.",
+      );
+    }
+
     const analysis = buildAnalysis(readable);
 
     // Replace any previous index for this repo.

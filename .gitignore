@@ -8,3 +8,7 @@ dist
 
 # Supabase CLI local state (machine-specific link metadata)
 supabase/.temp
+.vercel
+
+.vercel
+.env*

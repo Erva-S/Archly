@@ -1,34 +1,309 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
+import crypto from "node:crypto";
+import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
-import { env, has } from "./lib/env";
-import { HttpError, requireAdmin } from "./lib/supabaseAdmin";
-import { requireUser, type AuthedRequest } from "./lib/auth";
-import { getRepo, listRepos, parseFullName } from "./lib/github";
-import { indexRepository } from "./lib/indexRepo";
-import { impactFor, isEntryPointHint } from "./lib/impact";
-import { answerQuestion, generateDocs, riskNotes, type ContextFile } from "./lib/gemini";
-import { selectContext, type IndexedFile } from "./lib/retrieval";
+import { env, has } from "./lib/env.js";
+import { HttpError, requireAdmin } from "./lib/supabaseAdmin.js";
+import { requireUser, type AuthedRequest } from "./lib/auth.js";
+import {
+  decryptSecret,
+  encryptSecret,
+  signOAuthState,
+  verifyOAuthState,
+} from "./lib/crypto.js";
+import {
+  getConnectedRepo,
+  listUserGithubRepos,
+  parseGithubUrl,
+  validateAndGetPublicRepo,
+  type GhRepoMeta,
+} from "./lib/github.js";
+import { indexRepository } from "./lib/indexRepo.js";
+import { impactFor, isEntryPointHint } from "./lib/impact.js";
+import { answerQuestion, generateDocs, riskNotes, type ContextFile } from "./lib/gemini.js";
+import { selectContext, type IndexedFile } from "./lib/retrieval.js";
+
+const allowedOrigins = new Set(
+  [
+    env.clientOrigin,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : "",
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "",
+  ]
+    .filter(Boolean)
+    .map((u) => u.replace(/\/+$/, "")),
+);
 
 const app = express();
-app.use(cors({ origin: env.clientOrigin, credentials: false }));
+app.set("trust proxy", true);
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+        cb(null, true);
+        return;
+      }
+      cb(null, false);
+    },
+    credentials: false,
+  }),
+);
 app.use(express.json({ limit: "1mb" }));
+
+function runInBackground(task: Promise<unknown>) {
+  if (process.env.VERCEL) {
+    waitUntil(task);
+  } else {
+    void task;
+  }
+}
+
+function requestOrigin(req: Request): string {
+  if (process.env.VERCEL) {
+    const protoHeader = req.headers["x-forwarded-proto"];
+    const hostHeader = req.headers["x-forwarded-host"] ?? req.headers.host;
+    const proto = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader || "https";
+    const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+    if (host) return `${proto}://${host}`;
+  }
+  return env.clientOrigin.replace(/\/+$/, "");
+}
 
 /* ------------------------------------------------------------------ */
 /* health                                                              */
 /* ------------------------------------------------------------------ */
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, github: has.github, gemini: has.gemini });
+  res.json({
+    ok: true,
+    github: has.github,
+    githubOAuth: has.githubOAuth,
+    gemini: has.gemini,
+  });
 });
 
 /* ------------------------------------------------------------------ */
-/* github                                                              */
+/* github connection & oauth                                           */
 /* ------------------------------------------------------------------ */
 
-app.get("/api/github/repos", requireUser, async (_req, res, next) => {
+function oauthRedirectUri(req: Request) {
+  return (
+    env.githubOAuthRedirectUri ||
+    `${requestOrigin(req)}/api/github/oauth/callback`
+  );
+}
+
+async function getUserGithubConnection(userId: string) {
+  const db = requireAdmin();
+  const { data, error } = await db
+    .from("github_connections")
+    .select(
+      "user_id, github_user_id, github_login, avatar_url, access_token_enc, scopes, has_private_scope, connected_at",
+    )
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new HttpError(500, error.message);
+  return data;
+}
+
+app.get("/api/github/connection", requireUser, async (req: AuthedRequest, res, next) => {
   try {
-    res.json(await listRepos());
+    const conn = await getUserGithubConnection(req.userId!);
+    res.json({
+      oauthConfigured: has.githubOAuth,
+      connected: Boolean(conn),
+      connection: conn
+        ? {
+            github_login: conn.github_login,
+            avatar_url: conn.avatar_url,
+            scopes: conn.scopes,
+            has_private_scope: conn.has_private_scope,
+            connected_at: conn.connected_at,
+          }
+        : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete("/api/github/connection", requireUser, async (req: AuthedRequest, res, next) => {
+  try {
+    const db = requireAdmin();
+    const { error } = await db
+      .from("github_connections")
+      .delete()
+      .eq("user_id", req.userId!);
+    if (error) throw new HttpError(500, error.message);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+const oauthStartSchema = z.object({
+  include_private: z.boolean().optional().default(false),
+});
+
+app.post("/api/github/oauth/start", requireUser, async (req: AuthedRequest, res, next) => {
+  try {
+    if (!has.githubOAuth) {
+      throw new HttpError(
+        503,
+        "GitHub OAuth is not configured on the server. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in .env.",
+      );
+    }
+    const { include_private } = oauthStartSchema.parse(req.body ?? {});
+    const state = signOAuthState({
+      userId: req.userId!,
+      includePrivate: include_private,
+      exp: Date.now() + 10 * 60_000,
+      nonce: crypto.randomBytes(12).toString("hex"),
+    });
+
+    const params = new URLSearchParams({
+      client_id: env.githubClientId,
+      redirect_uri: oauthRedirectUri(req),
+      scope: include_private ? "repo read:user" : "read:user public_repo",
+      state,
+    });
+
+    res.json({ url: `https://github.com/login/oauth/authorize?${params.toString()}` });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/api/github/oauth/callback", async (req, res) => {
+  const clientBase = requestOrigin(req);
+  const failRedirect = (reason: string) =>
+    res.redirect(`${clientBase}/app/import?github_error=${encodeURIComponent(reason)}`);
+
+  try {
+    const oauthErr = typeof req.query.error === "string" ? req.query.error : "";
+    if (oauthErr) {
+      const desc =
+        typeof req.query.error_description === "string"
+          ? req.query.error_description
+          : oauthErr;
+      failRedirect(desc);
+      return;
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const stateRaw = typeof req.query.state === "string" ? req.query.state : "";
+    if (!code || !stateRaw) {
+      failRedirect("Missing GitHub authorization code.");
+      return;
+    }
+
+    const state = verifyOAuthState(stateRaw);
+    if (!state) {
+      failRedirect("GitHub authorization state expired or is invalid. Please try again.");
+      return;
+    }
+
+    if (!has.githubOAuth) {
+      failRedirect("GitHub OAuth is not configured on the server.");
+      return;
+    }
+
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "User-Agent": "archly",
+      },
+      body: JSON.stringify({
+        client_id: env.githubClientId,
+        client_secret: env.githubClientSecret,
+        code,
+        redirect_uri: oauthRedirectUri(req),
+      }),
+    });
+
+    const tokenJson = (await tokenRes.json()) as {
+      access_token?: string;
+      scope?: string;
+      error?: string;
+      error_description?: string;
+    };
+
+    if (!tokenRes.ok || !tokenJson.access_token) {
+      failRedirect(
+        tokenJson.error_description ||
+          tokenJson.error ||
+          "Could not complete GitHub authorization.",
+      );
+      return;
+    }
+
+    const ghUserRes = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${tokenJson.access_token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "archly",
+      },
+    });
+    if (!ghUserRes.ok) {
+      failRedirect("Could not read your GitHub profile.");
+      return;
+    }
+
+    const ghUser = (await ghUserRes.json()) as {
+      id: number;
+      login: string;
+      avatar_url?: string;
+    };
+
+    const scopes = tokenJson.scope ?? "";
+    const granted = scopes.split(/[,\s]+/).filter(Boolean);
+    const hasPrivateScope = granted.includes("repo");
+
+    const db = requireAdmin();
+    const { error } = await db.from("github_connections").upsert({
+      user_id: state.userId,
+      github_user_id: ghUser.id,
+      github_login: ghUser.login,
+      avatar_url: ghUser.avatar_url ?? null,
+      access_token_enc: encryptSecret(tokenJson.access_token),
+      scopes,
+      has_private_scope: hasPrivateScope,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      failRedirect("Could not save GitHub connection.");
+      return;
+    }
+
+    res.redirect(`${clientBase}/app/import?github=connected`);
+  } catch {
+    failRedirect("Unexpected error during GitHub authorization.");
+  }
+});
+
+app.get("/api/github/repos", requireUser, async (req: AuthedRequest, res, next) => {
+  try {
+    const conn = await getUserGithubConnection(req.userId!);
+    if (!conn) {
+      throw new HttpError(401, "Connect your GitHub account to view your repositories.");
+    }
+
+    const userToken = decryptSecret(conn.access_token_enc);
+    try {
+      res.json(await listUserGithubRepos(userToken, Boolean(conn.has_private_scope)));
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 401) {
+        const db = requireAdmin();
+        await db.from("github_connections").delete().eq("user_id", req.userId!);
+      }
+      throw err;
+    }
   } catch (err) {
     next(err);
   }
@@ -53,17 +328,49 @@ app.get("/api/repos", requireUser, async (req: AuthedRequest, res, next) => {
   }
 });
 
-const importSchema = z.object({
-  full_name: z.string().min(3).max(200).regex(/^[\w.-]+\/[\w.-]+$/),
-});
+const importSchema = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("public_url"),
+    url: z.string().min(1).max(500),
+    reanalyze: z.boolean().optional(),
+  }),
+  z.object({
+    source: z.literal("github_oauth"),
+    full_name: z.string().min(3).max(200).regex(/^[\w.-]+\/[\w.-]+$/),
+    reanalyze: z.boolean().optional(),
+  }),
+]);
 
 app.post("/api/repos", requireUser, async (req: AuthedRequest, res, next) => {
   try {
-    const { full_name } = importSchema.parse(req.body);
-    parseFullName(full_name);
-
+    const body = importSchema.parse(req.body);
     const db = requireAdmin();
-    const meta = await getRepo(full_name);
+
+    let meta: GhRepoMeta;
+    let indexToken: string | undefined;
+
+    if (body.source === "public_url") {
+      const { owner, name } = parseGithubUrl(body.url);
+      meta = await validateAndGetPublicRepo(owner, name);
+      indexToken = env.githubToken || undefined;
+    } else {
+      const conn = await getUserGithubConnection(req.userId!);
+      if (!conn) {
+        throw new HttpError(
+          401,
+          "Connect your GitHub account to import repositories from your account.",
+        );
+      }
+      const userToken = decryptSecret(conn.access_token_enc);
+      meta = await getConnectedRepo(
+        body.full_name,
+        userToken,
+        Boolean(conn.has_private_scope),
+      );
+      indexToken = userToken;
+    }
+
+    const visibility = meta.private ? "private" : "public";
 
     const { data: existing } = await db
       .from("repos")
@@ -73,10 +380,48 @@ app.post("/api/repos", requireUser, async (req: AuthedRequest, res, next) => {
       .maybeSingle();
 
     if (existing) {
-      res.json(existing);
-      if (existing.status !== "ready" && existing.status !== "indexing") {
-        void indexRepository(existing.id, meta.full_name, meta.default_branch);
+      if (existing.status === "indexing") {
+        res.json(existing);
+        return;
       }
+      if (
+        existing.status === "ready" &&
+        !body.reanalyze &&
+        existing.commit_sha === meta.commit_sha
+      ) {
+        res.json(existing);
+        return;
+      }
+
+      const { data: updated, error: updateErr } = await db
+        .from("repos")
+        .update({
+          owner: meta.owner,
+          name: meta.name,
+          description: meta.description,
+          default_branch: meta.default_branch,
+          commit_sha: meta.commit_sha,
+          visibility,
+          import_source: body.source,
+          status: "pending",
+          error: null,
+        })
+        .eq("id", existing.id)
+        .select("*")
+        .single();
+
+      if (updateErr) throw new HttpError(500, updateErr.message);
+
+      runInBackground(
+        indexRepository({
+          repoId: updated.id,
+          fullName: meta.full_name,
+          refOrSha: meta.commit_sha,
+          isPrivate: meta.private,
+          token: indexToken,
+        }),
+      );
+      res.json(updated);
       return;
     }
 
@@ -84,9 +429,14 @@ app.post("/api/repos", requireUser, async (req: AuthedRequest, res, next) => {
       .from("repos")
       .insert({
         user_id: req.userId,
+        owner: meta.owner,
+        name: meta.name,
         full_name: meta.full_name,
         description: meta.description,
         default_branch: meta.default_branch,
+        commit_sha: meta.commit_sha,
+        visibility,
+        import_source: body.source,
         status: "pending",
       })
       .select("*")
@@ -94,7 +444,15 @@ app.post("/api/repos", requireUser, async (req: AuthedRequest, res, next) => {
 
     if (error) throw new HttpError(500, error.message);
 
-    void indexRepository(data.id, meta.full_name, meta.default_branch);
+    runInBackground(
+      indexRepository({
+        repoId: data.id,
+        fullName: meta.full_name,
+        refOrSha: meta.commit_sha,
+        isPrivate: meta.private,
+        token: indexToken,
+      }),
+    );
     res.status(201).json(data);
   } catch (err) {
     next(err);
@@ -476,9 +834,13 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: message });
 });
 
-app.listen(env.port, () => {
-  console.log(`Archly API listening on http://localhost:${env.port}`);
-  console.log(
-    `  supabase: ${has.supabase ? "ok" : "missing"} · github: ${has.github ? "ok" : "missing"} · gemini: ${has.gemini ? "ok" : "missing"}`,
-  );
-});
+if (!process.env.VERCEL) {
+  app.listen(env.port, () => {
+    console.log(`Archly API listening on http://localhost:${env.port}`);
+    console.log(
+      `  supabase: ${has.supabase ? "ok" : "missing"} · github: ${has.github ? "ok" : "missing"} · githubOAuth: ${has.githubOAuth ? "ok" : "missing"} · gemini: ${has.gemini ? "ok" : "missing"}`,
+    );
+  });
+}
+
+export default app;

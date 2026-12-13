@@ -1,5 +1,5 @@
-import type { ContextFile } from "./gemini";
-import { embedTexts, geminiReady } from "./gemini";
+import type { ContextFile } from "./gemini.js";
+import { embedTexts, geminiReady } from "./gemini.js";
 
 export type IndexedFile = {
   path: string;
