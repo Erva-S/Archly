@@ -144,6 +144,95 @@ app.delete("/api/github/connection", requireUser, async (req: AuthedRequest, res
   }
 });
 
+const tokenConnectSchema = z.object({
+  token: z.string().trim().min(10, "Enter a valid GitHub Personal Access Token."),
+});
+
+app.post("/api/github/token", requireUser, async (req: AuthedRequest, res, next) => {
+  try {
+    const { token } = tokenConnectSchema.parse(req.body ?? {});
+
+    const ghUserRes = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "archly",
+      },
+    });
+
+    if (ghUserRes.status === 401 || ghUserRes.status === 403) {
+      throw new HttpError(
+        401,
+        "GitHub rejected this token. Check that it is active and not expired.",
+      );
+    }
+    if (!ghUserRes.ok) {
+      throw new HttpError(502, `Could not verify token with GitHub (${ghUserRes.status}).`);
+    }
+
+    const ghUser = (await ghUserRes.json()) as {
+      id: number;
+      login: string;
+      avatar_url?: string;
+    };
+
+    const scopesHeader = ghUserRes.headers.get("x-oauth-scopes") ?? "";
+    const granted = scopesHeader
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    let hasPrivateScope = granted.includes("repo");
+
+    // Fine-grained PATs omit x-oauth-scopes; probe /user/repos?visibility=private.
+    if (!hasPrivateScope && granted.length === 0) {
+      const privRes = await fetch(
+        "https://api.github.com/user/repos?visibility=private&per_page=1",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "archly",
+          },
+        },
+      );
+      if (privRes.ok) {
+        const privRepos = (await privRes.json()) as unknown[];
+        hasPrivateScope = Array.isArray(privRepos) && privRepos.length > 0;
+      }
+    }
+
+    const db = requireAdmin();
+    const now = new Date().toISOString();
+    const { error } = await db.from("github_connections").upsert({
+      user_id: req.userId!,
+      github_user_id: ghUser.id,
+      github_login: ghUser.login,
+      avatar_url: ghUser.avatar_url ?? null,
+      access_token_enc: encryptSecret(token),
+      scopes: scopesHeader || (hasPrivateScope ? "repo" : "public_repo"),
+      has_private_scope: hasPrivateScope,
+      updated_at: now,
+    });
+    if (error) throw new HttpError(500, error.message);
+
+    res.json({
+      oauthConfigured: has.githubOAuth,
+      connected: true,
+      connection: {
+        github_login: ghUser.login,
+        avatar_url: ghUser.avatar_url ?? null,
+        scopes: scopesHeader || (hasPrivateScope ? "repo" : "public_repo"),
+        has_private_scope: hasPrivateScope,
+        connected_at: now,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 const oauthStartSchema = z.object({
   include_private: z.boolean().optional().default(false),
 });
@@ -656,7 +745,7 @@ app.post("/api/repos/:id/ask", requireUser, async (req: AuthedRequest, res, next
     const db = requireAdmin();
     const { data, error } = await db
       .from("repo_files")
-      .select("path, content, language, embedding")
+      .select("path, content, language")
       .eq("repo_id", repo.id);
     if (error) throw new HttpError(500, error.message);
 
@@ -664,7 +753,7 @@ app.post("/api/repos/:id/ask", requireUser, async (req: AuthedRequest, res, next
       path: f.path,
       content: f.content,
       language: f.language,
-      embedding: f.embedding,
+      embedding: null,
     }));
 
     const context = await selectContext(question, files);

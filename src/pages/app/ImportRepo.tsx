@@ -7,6 +7,7 @@ import {
   FolderGit2,
   GitBranch,
   Globe,
+  KeyRound,
   Link2,
   Loader2,
   Lock,
@@ -20,7 +21,7 @@ import {
   type GithubRepoItem,
   type RepoSummary,
 } from "@/lib/api";
-import { EmptyState, ErrorState, SetupNotice } from "@/components/app/States";
+import { EmptyState, ErrorState } from "@/components/app/States";
 import { Chip } from "@/components/ui";
 import { clsx } from "@/lib/clsx";
 
@@ -45,6 +46,8 @@ export default function ImportRepo() {
   const [loadingRepos, setLoadingRepos] = useState(false);
   const [includePrivate, setIncludePrivate] = useState(false);
   const [authorizing, setAuthorizing] = useState(false);
+  const [patToken, setPatToken] = useState("");
+  const [savingToken, setSavingToken] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
 
   const [error, setError] = useState<string | null>(() => searchParams.get("github_error"));
@@ -174,6 +177,32 @@ export default function ImportRepo() {
     }
   }
 
+  async function handleConnectToken(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = patToken.trim();
+    if (!trimmed) {
+      setError("Paste a GitHub Personal Access Token to connect.");
+      return;
+    }
+    setError(null);
+    setSavingToken(true);
+    try {
+      const state = await api.connectGithubToken(trimmed);
+      setPatToken("");
+      setConnState(state);
+      const list = await api.githubRepos();
+      setRepos(list);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not verify that GitHub token.",
+      );
+    } finally {
+      setSavingToken(false);
+    }
+  }
+
   async function handleDisconnectGithub() {
     setError(null);
     setDisconnecting(true);
@@ -258,6 +287,11 @@ export default function ImportRepo() {
           >
             <FolderGit2 size={15} className={tab === "github" ? "text-rose" : "text-muted"} />
             Connected GitHub account
+            {connState?.connected && connState.connection && (
+              <span className="rounded-chip bg-sage-soft px-2 py-0.5 font-mono text-[11.5px] font-medium text-sage">
+                @{connState.connection.github_login}
+              </span>
+            )}
           </button>
         </div>
       )}
@@ -333,6 +367,8 @@ export default function ImportRepo() {
                 className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3aab6]"
               />
               <input
+                id="github-repo-url"
+                name="repoUrl"
                 type="text"
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
@@ -373,64 +409,123 @@ export default function ImportRepo() {
       {/* ---------------- Method 2: Connected GitHub Account ---------------- */}
       {!importing && tab === "github" && (
         <div className="flex flex-col gap-4">
-          {connState && !connState.oauthConfigured && !connState.connected && (
-            <SetupNotice title="GitHub OAuth isn’t configured yet">
-              Set <code className="font-mono text-[13px]">GITHUB_CLIENT_ID</code> and{" "}
-              <code className="font-mono text-[13px]">GITHUB_CLIENT_SECRET</code> in{" "}
-              <code className="font-mono text-[13px]">.env</code> on the server to let
-              users authorize their GitHub account. You can still analyse any public
-              repository using the <strong>Public GitHub URL</strong> tab without OAuth.
-            </SetupNotice>
-          )}
+          {connState && !connState.connected && (
+            <div className="flex flex-col gap-4">
+              {connState.oauthConfigured && (
+                <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+                  <div className="flex flex-col gap-1.5">
+                    <h2 className="font-display text-[18px] font-semibold text-ink">
+                      Connect with GitHub OAuth
+                    </h2>
+                    <p className="type-body !text-[14.5px]">
+                      Authorize Archly to list repositories you own or collaborate on.
+                      Your GitHub token stays encrypted on the server and is never exposed
+                      to the browser.
+                    </p>
+                  </div>
 
-          {connState?.oauthConfigured && !connState.connected && (
-            <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
-              <div className="flex flex-col gap-1.5">
-                <h2 className="font-display text-[18px] font-semibold text-ink">
-                  Connect your GitHub account
-                </h2>
-                <p className="type-body !text-[14.5px]">
-                  Authorize Archly to list repositories you own or collaborate on.
-                  Your GitHub token stays encrypted on the server and is never exposed
-                  to the browser.
-                </p>
-              </div>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-btn border border-line bg-canvas p-3.5">
+                    <input
+                      id="github-include-private"
+                      name="includePrivate"
+                      type="checkbox"
+                      checked={includePrivate}
+                      onChange={(e) => setIncludePrivate(e.target.checked)}
+                      className="mt-1 h-4 w-4 rounded border-line accent-rose"
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-sans text-[14.5px] font-medium text-ink">
+                        Include private repositories
+                      </span>
+                      <span className="type-body !text-[13.5px]">
+                        Requests GitHub <code className="font-mono text-[12.5px]">repo</code>{" "}
+                        permission. Leave unchecked to authorize public repositories only.
+                      </span>
+                    </span>
+                  </label>
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-btn border border-line bg-canvas p-3.5">
-                <input
-                  type="checkbox"
-                  checked={includePrivate}
-                  onChange={(e) => setIncludePrivate(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-line accent-rose"
-                />
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-sans text-[14.5px] font-medium text-ink">
-                    Include private repositories
-                  </span>
-                  <span className="type-body !text-[13.5px]">
-                    Requests GitHub <code className="font-mono text-[12.5px]">repo</code>{" "}
-                    permission. Leave unchecked to authorize public repositories only.
-                  </span>
-                </span>
-              </label>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <span className="type-eyebrow !text-[12px]">
+                      {includePrivate
+                        ? "Scope: public + private repositories"
+                        : "Scope: public repositories only"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleConnectGithub(includePrivate)}
+                      disabled={authorizing}
+                      className="inline-flex h-10 items-center gap-2 rounded-btn bg-ink px-4.5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+                    >
+                      {authorizing && <Loader2 size={15} className="animate-spin" />}
+                      Authorize GitHub
+                      <ArrowUpRight size={15} />
+                    </button>
+                  </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <span className="type-eyebrow !text-[12px]">
-                  {includePrivate
-                    ? "Scope: public + private repositories"
-                    : "Scope: public repositories only"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleConnectGithub(includePrivate)}
-                  disabled={authorizing}
-                  className="inline-flex h-10 items-center gap-2 rounded-btn bg-ink px-4.5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
-                >
-                  {authorizing && <Loader2 size={15} className="animate-spin" />}
-                  Authorize GitHub
-                  <ArrowUpRight size={15} />
-                </button>
-              </div>
+                  <p className="font-sans text-[12.5px] text-muted">
+                    If GitHub shows an <em>Invalid Redirect URI</em> page, add{" "}
+                    <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
+                      {`${window.location.origin}/api/github/oauth/callback`}
+                    </code>{" "}
+                    to your GitHub OAuth / GitHub App callback URLs, or connect with a token below.
+                  </p>
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => void handleConnectToken(e)}
+                className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-[18px] font-semibold text-ink">
+                      Connect with a GitHub Personal Access Token
+                    </h2>
+                    <a
+                      href="https://github.com/settings/tokens/new?scopes=repo,read:user&description=Archly"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-sans text-[13px] font-medium text-rose hover:underline"
+                    >
+                      Create token on GitHub
+                      <ArrowUpRight size={13} />
+                    </a>
+                  </div>
+                  <p className="type-body !text-[14.5px]">
+                    Paste your GitHub token to list and import your public or private
+                    repositories right away. Archly verifies it on the server, encrypts
+                    it with AES-256-GCM, and never returns it to the browser.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <div className="relative flex-1">
+                    <KeyRound
+                      size={15}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3aab6]"
+                    />
+                    <input
+                      id="github-pat-token"
+                      name="githubToken"
+                      type="password"
+                      autoComplete="off"
+                      value={patToken}
+                      onChange={(e) => setPatToken(e.target.value)}
+                      placeholder="ghp_... or github_pat_..."
+                      aria-label="GitHub Personal Access Token"
+                      className="h-11 w-full rounded-btn border border-line bg-canvas pl-10 pr-3.5 font-mono text-[14px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:bg-surface focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingToken || !patToken.trim()}
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-btn bg-ink px-5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+                  >
+                    {savingToken && <Loader2 size={15} className="animate-spin" />}
+                    Connect GitHub token
+                  </button>
+                </div>
+              </form>
             </div>
           )}
 

@@ -155,6 +155,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ include_private: includePrivate }),
     }),
+  connectGithubToken: (token: string) =>
+    request<GithubConnectionState>("/github/token", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
   disconnectGithub: () =>
     request<void>("/github/connection", { method: "DELETE" }),
   githubRepos: () => request<GithubRepoItem[]>("/github/repos"),
