@@ -16,6 +16,37 @@ export function requireGemini() {
 
 export const geminiReady = () => has.gemini;
 
+const FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+];
+
+async function generateWithFallback(
+  prompt: string,
+  config: { temperature?: number; responseMimeType?: string; maxOutputTokens?: number },
+): Promise<string> {
+  const c = requireGemini();
+  const candidates = [env.geminiModel, ...FALLBACK_MODELS].filter(
+    (m, i, arr) => Boolean(m) && arr.indexOf(m) === i,
+  );
+
+  let lastErr: unknown;
+  for (const modelName of candidates) {
+    try {
+      const model = c.getGenerativeModel({
+        model: modelName,
+        generationConfig: config,
+      });
+      const result = await model.generateContent(prompt);
+      return result.response.text();
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Gemini request failed.");
+}
+
 /* ------------------------------------------------------------------ */
 /* embeddings                                                          */
 /* ------------------------------------------------------------------ */
@@ -72,11 +103,7 @@ export async function answerQuestion(
   question: string,
   files: ContextFile[],
 ): Promise<RawAnswer> {
-  const c = requireGemini();
-  const model = c.getGenerativeModel({
-    model: env.geminiModel,
-    generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-  });
+  requireGemini();
 
   if (files.length === 0) {
     return {
@@ -103,8 +130,11 @@ QUESTION: ${question}
 EXCERPTS:
 ${numbered(files)}`;
 
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
+  const text = await generateWithFallback(prompt, {
+    temperature: 0.2,
+    responseMimeType: "application/json",
+    maxOutputTokens: 700,
+  });
 
   try {
     const parsed = JSON.parse(text) as RawAnswer;
@@ -129,11 +159,7 @@ export async function generateDocs(
   facts: string,
   files: ContextFile[],
 ): Promise<{ title: string; sections: DocSectionRaw[] }> {
-  const c = requireGemini();
-  const model = c.getGenerativeModel({
-    model: env.geminiModel,
-    generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
-  });
+  requireGemini();
 
   const prompt = `Write architecture documentation for the repository "${repoName}".
 ${description ? `Repository description: ${description}` : ""}
@@ -159,8 +185,11 @@ ${facts}
 EXCERPTS:
 ${numbered(files)}`;
 
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
+  const text = await generateWithFallback(prompt, {
+    temperature: 0.3,
+    responseMimeType: "application/json",
+    maxOutputTokens: 1600,
+  });
 
   try {
     const parsed = JSON.parse(text) as { title?: string; sections?: DocSectionRaw[] };
@@ -186,11 +215,6 @@ export async function riskNotes(
   tests: string[],
 ): Promise<string | null> {
   if (!has.gemini) return null;
-  const c = requireGemini();
-  const model = c.getGenerativeModel({
-    model: env.geminiModel,
-    generationConfig: { temperature: 0.4 },
-  });
 
   const prompt = `A developer is about to change "${file}" in a repository.
 
@@ -202,8 +226,11 @@ Statically verified dependency facts:
 In at most 3 short sentences, describe the practical risks of this change and what to re-verify. Do not invent files that are not listed above.`;
 
   try {
-    const result = await model.generateContent(prompt);
-    return result.response.text().trim() || null;
+    const text = await generateWithFallback(prompt, {
+      temperature: 0.4,
+      maxOutputTokens: 250,
+    });
+    return text.trim() || null;
   } catch {
     return null;
   }
@@ -219,11 +246,6 @@ export async function summarizeRepository(
   files: ContextFile[],
 ): Promise<string | null> {
   if (!has.gemini || files.length === 0) return null;
-  const c = requireGemini();
-  const model = c.getGenerativeModel({
-    model: env.geminiModel,
-    generationConfig: { temperature: 0.2 },
-  });
 
   const prompt = `Summarize what the repository "${repoName}" does in 1-2 concise plain-text sentences based ONLY on these verified facts and code excerpts. Mention the main file(s) and key functionality without inventing anything.
 
@@ -234,9 +256,11 @@ EXCERPTS:
 ${numbered(files)}`;
 
   try {
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
-    return text || null;
+    const text = await generateWithFallback(prompt, {
+      temperature: 0.2,
+      maxOutputTokens: 200,
+    });
+    return text.trim() || null;
   } catch {
     return null;
   }

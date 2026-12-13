@@ -113,7 +113,7 @@ export default function Assistant() {
             ) : !turn.answer ? (
               <div className="flex items-center gap-2 px-1 text-muted">
                 <Loader2 size={14} className="animate-spin text-rose" />
-                <span className="font-sans text-[13.5px]">Reading the repository…</span>
+                <span className="font-sans text-[13.5px]">Reading the repository and answering…</span>
               </div>
             ) : (
               <div className="rounded-[10px] rounded-bl-[3px] border border-[#eed9e1] bg-blush/40 px-4 py-3.5">
@@ -157,13 +157,6 @@ export default function Assistant() {
             )}
           </div>
         ))}
-
-        {busy && turns.length > 0 && (
-          <div className="flex items-center gap-2 px-1 text-muted">
-            <Loader2 size={14} className="animate-spin text-rose" />
-            <span className="font-sans text-[13.5px]">Thinking…</span>
-          </div>
-        )}
         <div ref={endRef} />
       </div>
 
@@ -175,6 +168,8 @@ export default function Assistant() {
         className="flex items-center gap-2.5"
       >
         <input
+          id="assistant-question"
+          name="question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask a question about this repository…"
