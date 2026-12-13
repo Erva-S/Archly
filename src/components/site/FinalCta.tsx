@@ -1,7 +1,9 @@
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui";
 import { Reveal } from "./Reveal";
 
 export function FinalCta() {
+  const { user } = useAuth();
   return (
     <section className="section-shell border-b border-line bg-blush">
       <div className="mx-auto flex w-full max-w-content flex-col items-center gap-6 text-center">
@@ -17,7 +19,7 @@ export function FinalCta() {
           </p>
         </Reveal>
         <Reveal delay={0.08}>
-          <Button to="/signup" arrow>
+          <Button to={user ? "/app" : "/signup"} arrow>
             Explore Archly
           </Button>
         </Reveal>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useAuth } from "@/lib/auth";
 import { Button, LiveDot } from "@/components/ui";
 import { CurvedArrow, Sparkle } from "@/components/Doodles";
 import { RepoWindow } from "@/components/mockups/RepoWindow";
@@ -21,6 +22,7 @@ const fileToNode: Record<string, string> = {
 
 export function Hero() {
   const reduce = useReducedMotion();
+  const { user } = useAuth();
   const [selectedNode, setSelectedNode] = useState("patientList");
   const [activeTab, setActiveTab] = useState("Architecture");
 
@@ -63,7 +65,7 @@ export function Hero() {
             {...rise(0.18)}
             className="flex flex-wrap items-center gap-3 pt-1"
           >
-            <Button to="/signup" arrow>
+            <Button to={user ? "/app" : "/signup"} arrow>
               Explore Archly
             </Button>
             <Button href="#how-it-works" variant="secondary" arrow>

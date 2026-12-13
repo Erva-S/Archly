@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui";
 import { ArchlyMark } from "@/components/Doodles";
 
@@ -13,6 +14,8 @@ const links = [
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const appHref = user ? "/app" : "/signup";
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -45,13 +48,13 @@ export function Nav() {
           </nav>
 
           <Link
-            to="/signin"
+            to={user ? "/app" : "/signin"}
             className="font-sans text-[13px] font-medium text-muted transition-colors duration-300 hover:text-ink"
           >
-            Sign in
+            {user ? "Dashboard" : "Sign in"}
           </Link>
 
-          <Button to="/signup" arrow>
+          <Button to={appHref} arrow>
             Explore Archly
           </Button>
         </div>
@@ -80,13 +83,13 @@ export function Nav() {
             </a>
           ))}
           <Link
-            to="/signin"
+            to={user ? "/app" : "/signin"}
             onClick={() => setOpen(false)}
             className="w-full rounded-btn py-2.5 font-sans text-[14px] font-medium text-muted transition-colors hover:text-ink"
           >
-            Sign in
+            {user ? "Dashboard" : "Sign in"}
           </Link>
-          <Button to="/signup" arrow className="mt-3">
+          <Button to={appHref} arrow className="mt-3">
             Explore Archly
           </Button>
         </div>

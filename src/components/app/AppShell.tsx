@@ -22,7 +22,7 @@ export default function AppShell() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex h-[60px] w-full max-w-[1240px] items-center gap-6 px-6">
-          <Link to="/app" className="flex shrink-0 items-center gap-1.5">
+          <Link to="/" className="flex shrink-0 items-center gap-1.5" aria-label="Archly landing page">
             <ArchlyMark className="h-[17px] w-[16px] text-rose" />
             <span className="font-display text-[17px] font-semibold tracking-[-0.04em] text-ink">
               archly
