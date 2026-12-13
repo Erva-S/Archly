@@ -86,7 +86,7 @@ export default function Dashboard() {
             to="/app/import"
             className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-4 font-sans text-[13.5px] font-medium text-surface transition-colors hover:bg-rose"
           >
-            Connect repo
+            Import repo
             <ArrowUpRight size={14} strokeWidth={1.6} />
           </Link>
         </div>
@@ -113,14 +113,14 @@ export default function Dashboard() {
         <EmptyState
           icon={<ArchlyMark className="h-10 w-10 text-rose/60" />}
           title="No repositories yet"
-          message="Connect a GitHub repository and Archly will map its structure, dependencies and modules."
+          message="Import any public GitHub repository and Archly will map its structure, dependencies and modules."
           action={
             <Link
               to="/app/import"
               className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-3.5 font-sans text-[12.5px] font-medium text-surface"
             >
               <FolderGit2 size={13} />
-              Connect your first repository
+              Import your first repository
             </Link>
           }
         />

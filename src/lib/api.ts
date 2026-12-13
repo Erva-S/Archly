@@ -23,27 +23,6 @@ export type RepoSummary = {
   created_at: string;
 };
 
-export type GithubConnectionState = {
-  oauthConfigured: boolean;
-  connected: boolean;
-  connection: {
-    github_login: string;
-    avatar_url: string | null;
-    scopes: string;
-    has_private_scope: boolean;
-    connected_at: string;
-  } | null;
-};
-
-export type GithubRepoItem = {
-  owner: string;
-  name: string;
-  full_name: string;
-  description: string | null;
-  private: boolean;
-  default_branch: string;
-};
-
 export type RepoFile = {
   path: string;
   language: string | null;
@@ -149,31 +128,10 @@ export const api = {
       `/repos/${id}/status`,
     ),
 
-  githubConnection: () => request<GithubConnectionState>("/github/connection"),
-  startGithubOAuth: (includePrivate: boolean) =>
-    request<{ url: string }>("/github/oauth/start", {
-      method: "POST",
-      body: JSON.stringify({ include_private: includePrivate }),
-    }),
-  connectGithubToken: (token: string) =>
-    request<GithubConnectionState>("/github/token", {
-      method: "POST",
-      body: JSON.stringify({ token }),
-    }),
-  disconnectGithub: () =>
-    request<void>("/github/connection", { method: "DELETE" }),
-  githubRepos: () => request<GithubRepoItem[]>("/github/repos"),
-
   importPublicUrl: (url: string, reanalyze = false) =>
     request<RepoSummary>("/repos", {
       method: "POST",
       body: JSON.stringify({ source: "public_url", url, reanalyze }),
-    }),
-
-  importGithubRepo: (fullName: string, reanalyze = false) =>
-    request<RepoSummary>("/repos", {
-      method: "POST",
-      body: JSON.stringify({ source: "github_oauth", full_name: fullName, reanalyze }),
     }),
 
   reanalyzeRepo: (id: string) =>

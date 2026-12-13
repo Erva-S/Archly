@@ -50,7 +50,7 @@ export default function AppShell() {
               className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-3.5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose"
             >
               <Plus size={14} strokeWidth={2} />
-              Connect repo
+              Import repo
             </Link>
 
             <div className="relative">
