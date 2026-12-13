@@ -19,6 +19,14 @@ const LANGUAGE_BY_EXT: Record<string, string> = {
   cs: "C#",
   php: "PHP",
   swift: "Swift",
+  c: "C",
+  h: "C",
+  cpp: "C++",
+  cc: "C++",
+  cxx: "C++",
+  hpp: "C++",
+  dart: "Dart",
+  lua: "Lua",
   css: "CSS",
   scss: "SCSS",
   html: "HTML",
@@ -35,7 +43,8 @@ const LANGUAGE_BY_EXT: Record<string, string> = {
 
 const CODE_EXTS = new Set([
   "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "rb", "go", "rs",
-  "java", "kt", "cs", "php", "swift", "vue", "svelte",
+  "java", "kt", "cs", "php", "swift", "c", "h", "cpp", "cc", "cxx", "hpp",
+  "dart", "lua", "vue", "svelte",
 ]);
 
 const SKIP_DIRS = [
@@ -216,6 +225,9 @@ export function detectStack(
   if (langs.has("Go")) labels.add("Go");
   if (langs.has("Rust")) labels.add("Rust");
   if (langs.has("Ruby")) labels.add("Ruby");
+  if (langs.has("C")) labels.add("C");
+  if (langs.has("C++")) labels.add("C++");
+  if (langs.has("Java")) labels.add("Java");
   if (langs.has("TSX") || langs.has("TypeScript")) labels.add("TypeScript");
   if (langs.has("Vue")) labels.add("Vue");
   if (langs.has("Svelte")) labels.add("Svelte");
