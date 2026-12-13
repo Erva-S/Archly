@@ -1,9 +1,12 @@
 import {
   buildAnalysis,
   extractImports,
+  fallbackSummary,
   impactFor,
   isTestFile,
+  languageFor,
   resolveImport,
+  shouldIndex,
   type AnalyzedFile,
 } from "../server/lib/analyze.ts";
 
@@ -142,6 +145,32 @@ check("detects .test.ts", isTestFile("src/hooks/usePatients.test.ts"), true);
 check("detects __tests__ dir", isTestFile("src/__tests__/a.ts"), true);
 check("detects python _test", isTestFile("server/app_test.py"), true);
 check("ignores normal files", isTestFile("src/lib/api.ts"), false);
+
+/* ---------------- single-file & C/C++ support ---------------- */
+check("indexes .c source files", shouldIndex("project_58_mini_ATM.c", 3361), true);
+check("detects C language", languageFor("project_58_mini_ATM.c"), "C");
+check(
+  "extracts local C #include headers",
+  extractImports('#include <stdio.h>\n#include "atm.h"\nint main() { return 0; }', "main.c"),
+  ["./atm.h"],
+);
+const cFiles: AnalyzedFile[] = [
+  {
+    path: "project_58_mini_ATM.c",
+    language: "C",
+    size: 3361,
+    imports: [],
+    content: "#include <stdio.h>\nint main() { return 0; }",
+  },
+];
+const cAnalysis = buildAnalysis(cFiles);
+check("detects main() C file as entry point", cAnalysis.entryPoints, ["project_58_mini_ATM.c"]);
+check("detects C in stack", cAnalysis.stack, ["C"]);
+check(
+  "generates fallback summary for single-file repo",
+  fallbackSummary(cFiles, cAnalysis.languages, cAnalysis.entryPoints),
+  "Single-file C repository (project_58_mini_ATM.c). Entry point: project_58_mini_ATM.c.",
+);
 
 console.log(
   failures === 0

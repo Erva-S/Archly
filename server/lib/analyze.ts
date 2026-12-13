@@ -92,6 +92,8 @@ const PY_IMPORT_PATTERNS = [
   /^[ \t]*import[ \t]+([\w.]+)/gm,
 ];
 
+const C_INCLUDE_PATTERN = /^[ \t]*#include[ \t]+"([^"]+)"/gm;
+
 export function extractImports(content: string, path: string): string[] {
   const ext = extOf(path);
   const specs = new Set<string>();
@@ -108,6 +110,13 @@ export function extractImports(content: string, path: string): string[] {
       let m: RegExpExecArray | null;
       while ((m = re.exec(content))) specs.add(m[1]);
     }
+  } else if (["c", "h", "cpp", "cc", "cxx", "hpp"].includes(ext)) {
+    C_INCLUDE_PATTERN.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = C_INCLUDE_PATTERN.exec(content))) {
+      const inc = m[1];
+      specs.add(inc.startsWith(".") ? inc : `./${inc}`);
+    }
   }
 
   return [...specs];
@@ -115,6 +124,7 @@ export function extractImports(content: string, path: string): string[] {
 
 const RESOLVE_EXTS = [
   "", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".vue", ".svelte",
+  ".h", ".hpp", ".c", ".cpp",
   "/index.ts", "/index.tsx", "/index.js", "/index.jsx",
 ];
 
@@ -241,11 +251,13 @@ const ENTRY_CANDIDATES = [
   "index.js", "index.ts", "main.js", "main.ts", "app.js", "app.ts",
   "server/index.ts", "server/index.js", "server.js",
   "manage.py", "main.py", "app.py", "main.go", "cmd/main.go",
+  "main.c", "main.cpp", "src/main.c", "src/main.cpp",
 ];
 
 export function detectEntryPoints(
   paths: string[],
   pkgContent?: string | null,
+  files?: { path: string; content?: string | null }[],
 ): string[] {
   const set = new Set(paths);
   const found = new Set<string>();
@@ -264,6 +276,26 @@ export function detectEntryPoints(
 
   for (const candidate of ENTRY_CANDIDATES) {
     if (set.has(candidate)) found.add(candidate);
+  }
+
+  // Detect C/C++ main(), Python __main__, or single-source-file repositories.
+  if (files) {
+    for (const f of files) {
+      if (!f.content) continue;
+      const ext = extOf(f.path);
+      if (["c", "cpp", "cc", "cxx"].includes(ext) && /\b(?:int|void)\s+main\s*\(/.test(f.content)) {
+        found.add(f.path);
+      } else if (ext === "py" && /__name__\s*==\s*['"]__main__['"]/.test(f.content)) {
+        found.add(f.path);
+      }
+    }
+  }
+
+  if (found.size === 0) {
+    const codePaths = paths.filter((p) => CODE_EXTS.has(extOf(p)));
+    if (codePaths.length === 1) {
+      found.add(codePaths[0]);
+    }
   }
 
   return [...found].slice(0, 6);
@@ -326,8 +358,27 @@ export function buildAnalysis(files: AnalyzedFile[]): GraphBuild {
     edges,
     languages,
     stack: detectStack(files),
-    entryPoints: detectEntryPoints([...fileSet], pkg?.content),
+    entryPoints: detectEntryPoints([...fileSet], pkg?.content, files),
   };
+}
+
+export function fallbackSummary(
+  files: AnalyzedFile[],
+  languages: Record<string, number>,
+  entryPoints: string[],
+): string {
+  const langs = Object.entries(languages)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([lang]) => lang);
+  const langLabel = langs.length > 0 ? langs.join(", ") : "source";
+  const count = files.length;
+  const entryText =
+    entryPoints.length > 0 ? ` Entry point: ${entryPoints[0]}.` : "";
+  if (count === 1 && files[0]) {
+    return `Single-file ${langLabel} repository (${files[0].path}).${entryText}`;
+  }
+  return `${langLabel} repository with ${count} indexed files.${entryText}`;
 }
 
 /** Direct and transitive dependents, plus tests and route files in the chain. */
