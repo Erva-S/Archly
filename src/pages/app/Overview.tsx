@@ -86,7 +86,7 @@ function TreeBranch({ node, depth = 0 }: { node: DirNode; depth?: number }) {
 /* ------------------------------------------------------------------ */
 
 export default function Overview() {
-  const { repo } = useRepo();
+  const { repo, reanalyze, reanalyzing } = useRepo();
   const [files, setFiles] = useState<RepoFile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -152,6 +152,17 @@ export default function Overview() {
         <ErrorState
           title="Indexing failed"
           message={repo.error ?? "The repository could not be analysed."}
+          action={
+            <button
+              type="button"
+              onClick={() => void reanalyze()}
+              disabled={reanalyzing}
+              className="inline-flex h-8 items-center gap-1.5 rounded-btn bg-ink px-3 font-sans text-[12px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+            >
+              {reanalyzing && <Loader2 size={12} className="animate-spin" />}
+              Re-analyse repository
+            </button>
+          }
         />
       ) : null}
 
@@ -159,9 +170,16 @@ export default function Overview() {
         {/* left column */}
         <div className="flex flex-col gap-4">
           <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="font-display text-[15px] font-semibold text-ink">About</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-[15px] font-semibold text-ink">About</h2>
+              {!repo.description && repo.summary && (
+                <span className="type-eyebrow">Generated from code</span>
+              )}
+            </div>
             <p className="type-body mt-2 !text-[13.5px]">
-              {repo.description || "This repository has no description on GitHub."}
+              {repo.description ||
+                repo.summary ||
+                "This repository has no description on GitHub yet."}
             </p>
             {repo.stack.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -266,11 +284,33 @@ export default function Overview() {
               <Sparkles size={13} className="text-rose" />
               Key modules
             </h2>
-            <p className="type-eyebrow mt-0.5">Most depended-upon files</p>
+            <p className="type-eyebrow mt-0.5">
+              {keyModules.length > 0
+                ? "Most depended-upon files"
+                : files && files.length > 0
+                  ? "Standalone files (no internal imports)"
+                  : "Most depended-upon files"}
+            </p>
             {keyModules.length === 0 ? (
-              <p className="type-body mt-2 !text-[13px]">
-                Dependency counts appear after indexing.
-              </p>
+              files && files.length > 0 ? (
+                <ul className="mt-2.5 flex flex-col gap-1.5">
+                  {files.slice(0, 6).map((f) => (
+                    <li key={f.path} className="flex items-center gap-2">
+                      <FileCode2 size={11} className="shrink-0 text-[#b3aab6]" />
+                      <span className="truncate font-mono text-[10.5px] text-[#5f5462]">
+                        {f.path}
+                      </span>
+                      <span className="ml-auto shrink-0 rounded-chip bg-canvas px-1.5 py-px font-mono text-[9px] text-muted">
+                        standalone
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="type-body mt-2 !text-[13px]">
+                  Dependency counts appear after indexing.
+                </p>
+              )
             ) : (
               <ul className="mt-2.5 flex flex-col gap-1.5">
                 {keyModules.map((m) => (

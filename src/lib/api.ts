@@ -8,6 +8,7 @@ export type RepoSummary = {
   name: string | null;
   full_name: string;
   description: string | null;
+  summary: string | null;
   default_branch: string;
   commit_sha: string | null;
   visibility: "public" | "private";
@@ -169,6 +170,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ source: "github_oauth", full_name: fullName, reanalyze }),
     }),
+
+  reanalyzeRepo: (id: string) =>
+    request<RepoSummary>(`/repos/${id}/reanalyze`, { method: "POST" }),
 
   deleteRepo: (id: string) =>
     request<void>(`/repos/${id}`, { method: "DELETE" }),

@@ -15,6 +15,7 @@ create table if not exists public.repos (
   name           text,
   full_name      text not null,
   description    text,
+  summary        text,
   default_branch text not null default 'main',
   commit_sha     text,
   visibility     text not null default 'public'
@@ -36,6 +37,7 @@ create table if not exists public.repos (
 alter table public.repos
   add column if not exists owner text,
   add column if not exists name text,
+  add column if not exists summary text,
   add column if not exists commit_sha text,
   add column if not exists visibility text not null default 'public',
   add column if not exists import_source text not null default 'public_url';

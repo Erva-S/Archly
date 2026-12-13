@@ -489,6 +489,72 @@ app.get("/api/repos/:id/status", requireUser, async (req: AuthedRequest, res, ne
   }
 });
 
+app.post("/api/repos/:id/reanalyze", requireUser, async (req: AuthedRequest, res, next) => {
+  try {
+    const repo = await ownRepo(req.userId!, req.params.id);
+    if (repo.status === "indexing") {
+      res.json(repo);
+      return;
+    }
+
+    let meta: GhRepoMeta;
+    let indexToken: string | undefined;
+
+    if (repo.import_source === "github_oauth") {
+      const conn = await getUserGithubConnection(req.userId!);
+      if (!conn) {
+        throw new HttpError(
+          401,
+          "Connect your GitHub account to re-analyse this repository.",
+        );
+      }
+      const userToken = decryptSecret(conn.access_token_enc);
+      meta = await getConnectedRepo(
+        repo.full_name,
+        userToken,
+        Boolean(conn.has_private_scope),
+      );
+      indexToken = userToken;
+    } else {
+      const [owner, name] = repo.full_name.split("/");
+      meta = await validateAndGetPublicRepo(owner, name);
+      indexToken = env.githubToken || undefined;
+    }
+
+    const db = requireAdmin();
+    const { data: updated, error } = await db
+      .from("repos")
+      .update({
+        owner: meta.owner,
+        name: meta.name,
+        description: meta.description,
+        default_branch: meta.default_branch,
+        commit_sha: meta.commit_sha,
+        visibility: meta.private ? "private" : "public",
+        status: "pending",
+        error: null,
+      })
+      .eq("id", repo.id)
+      .select("*")
+      .single();
+
+    if (error) throw new HttpError(500, error.message);
+
+    runInBackground(
+      indexRepository({
+        repoId: updated.id,
+        fullName: meta.full_name,
+        refOrSha: meta.commit_sha,
+        isPrivate: meta.private,
+        token: indexToken,
+      }),
+    );
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.delete("/api/repos/:id", requireUser, async (req: AuthedRequest, res, next) => {
   try {
     await ownRepo(req.userId!, req.params.id);

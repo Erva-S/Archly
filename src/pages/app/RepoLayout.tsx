@@ -7,7 +7,7 @@ import { Chip } from "@/components/ui";
 import { StatusChip } from "./Dashboard";
 import { clsx } from "@/lib/clsx";
 
-export type RepoCtx = { repo: RepoSummary; refresh: () => void };
+export type RepoCtx = { repo: RepoSummary; refresh: () => void; reanalyze: () => Promise<void>; reanalyzing: boolean };
 
 export function useRepo() {
   return useOutletContext<RepoCtx>();
@@ -26,6 +26,7 @@ export default function RepoLayout() {
   const [repo, setRepo] = useState<RepoSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [reanalyzing, setReanalyzing] = useState(false);
 
   const load = useCallback(async () => {
     if (!repoId) return;
@@ -38,6 +39,20 @@ export default function RepoLayout() {
       setError(err instanceof ApiError ? err.message : "Could not load the repository.");
     } finally {
       setRefreshing(false);
+    }
+  }, [repoId]);
+
+  const reanalyze = useCallback(async () => {
+    if (!repoId) return;
+    setReanalyzing(true);
+    try {
+      const next = await api.reanalyzeRepo(repoId);
+      setRepo(next);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not re-analyse the repository.");
+    } finally {
+      setReanalyzing(false);
     }
   }, [repoId]);
 
@@ -122,18 +137,33 @@ export default function RepoLayout() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-muted transition-colors hover:text-ink"
-        >
-          {refreshing ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : (
-            <RefreshCw size={12} />
-          )}
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void reanalyze()}
+            disabled={reanalyzing || repo.status === "indexing" || repo.status === "pending"}
+            className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-ink transition-colors hover:border-rose/60 disabled:opacity-50"
+          >
+            {reanalyzing ? (
+              <Loader2 size={12} className="animate-spin text-rose" />
+            ) : (
+              <RefreshCw size={12} />
+            )}
+            Re-analyse
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-muted transition-colors hover:text-ink"
+          >
+            {refreshing ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : (
+              <RefreshCw size={12} />
+            )}
+            Refresh
+          </button>
+        </div>
       </div>
 
       <nav className="flex gap-1 overflow-x-auto border-b border-line no-scrollbar" aria-label="Repository">
@@ -156,7 +186,16 @@ export default function RepoLayout() {
         ))}
       </nav>
 
-      <Outlet context={{ repo, refresh: () => void load() } satisfies RepoCtx} />
+      <Outlet
+        context={
+          {
+            repo,
+            refresh: () => void load(),
+            reanalyze,
+            reanalyzing,
+          } satisfies RepoCtx
+        }
+      />
     </div>
   );
 }

@@ -32,7 +32,7 @@ export const env = {
   githubOAuthRedirectUri: process.env.GITHUB_OAUTH_REDIRECT_URI ?? "",
 
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-  geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
   geminiEmbedModel: process.env.GEMINI_EMBED_MODEL ?? "text-embedding-004",
 
   maxFiles: num(process.env.MAX_FILES, 600),

@@ -4,11 +4,12 @@ import { getTree, getFile } from "./github.js";
 import {
   buildAnalysis,
   extractImports,
+  fallbackSummary,
   languageFor,
   shouldIndex,
   type AnalyzedFile,
 } from "./analyze.js";
-import { embedTexts, geminiReady } from "./gemini.js";
+import { embedTexts, geminiReady, summarizeRepository } from "./gemini.js";
 
 async function mapLimit<T, R>(
   items: T[],
@@ -136,10 +137,31 @@ export async function indexRepository({
       if (error) throw new HttpError(500, `Could not store edges: ${error.message}`);
     }
 
+    const facts = [
+      `Repository: ${fullName}`,
+      `Files (${readable.length}): ${readable.slice(0, 12).map((f) => f.path).join(", ")}`,
+      `Languages: ${Object.keys(analysis.languages).join(", ") || "unknown"}`,
+      `Entry points: ${analysis.entryPoints.join(", ") || "none"}`,
+    ].join("\n");
+
+    const summaryExcerpts = readable.slice(0, 5).map((f) => {
+      const text = (f.content ?? "").slice(0, 4000);
+      return {
+        path: f.path,
+        content: text,
+        startLine: 1,
+        endLine: Math.max(1, text.split("\n").length),
+      };
+    });
+
+    const aiSummary = await summarizeRepository(fullName, facts, summaryExcerpts);
+    const summary = aiSummary ?? fallbackSummary(readable, analysis.languages, analysis.entryPoints);
+
     await db
       .from("repos")
       .update({
         status: "ready",
+        summary,
         file_count: readable.length,
         languages: analysis.languages,
         stack: analysis.stack,

@@ -208,3 +208,36 @@ In at most 3 short sentences, describe the practical risks of this change and wh
     return null;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* repository summary (when description / README are absent)           */
+/* ------------------------------------------------------------------ */
+
+export async function summarizeRepository(
+  repoName: string,
+  facts: string,
+  files: ContextFile[],
+): Promise<string | null> {
+  if (!has.gemini || files.length === 0) return null;
+  const c = requireGemini();
+  const model = c.getGenerativeModel({
+    model: env.geminiModel,
+    generationConfig: { temperature: 0.2 },
+  });
+
+  const prompt = `Summarize what the repository "${repoName}" does in 1-2 concise plain-text sentences based ONLY on these verified facts and code excerpts. Mention the main file(s) and key functionality without inventing anything.
+
+FACTS:
+${facts}
+
+EXCERPTS:
+${numbered(files)}`;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const text = result.response.text().trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}

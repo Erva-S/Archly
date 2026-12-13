@@ -160,7 +160,7 @@ export default function Dashboard() {
               </div>
 
               <p className="type-body line-clamp-2 min-h-[38px] !text-[12.5px] !leading-[1.55]">
-                {repo.description || "No description on GitHub."}
+                {repo.description || repo.summary || "No description on GitHub."}
               </p>
 
               <div className="flex flex-wrap items-center gap-1">
