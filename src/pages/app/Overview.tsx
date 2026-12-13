@@ -55,11 +55,11 @@ function TreeBranch({ node, depth = 0 }: { node: DirNode; depth?: number }) {
             style={{ paddingLeft: 4 + depth * 12 }}
           >
             <ChevronRight
-              size={10}
+              size={13}
               className={clsx("shrink-0 text-[#c3bbc6] transition-transform", open && "rotate-90")}
             />
-            <Folder size={11} strokeWidth={1.7} className="shrink-0 text-lilac" />
-            <span className="font-sans text-[11.5px] text-[#5f5462]">{dir.name}</span>
+            <Folder size={13} strokeWidth={1.7} className="shrink-0 text-lilac" />
+            <span className="font-sans text-[13.5px] text-[#5f5462]">{dir.name}</span>
           </button>
           {open && <TreeBranch node={dir} depth={depth + 1} />}
         </div>
@@ -67,12 +67,12 @@ function TreeBranch({ node, depth = 0 }: { node: DirNode; depth?: number }) {
       {files.map((file) => (
         <div
           key={file.path}
-          className="flex items-center gap-1.5 rounded-chip py-[3px] pr-2"
+          className="flex items-center gap-1.5 rounded-chip py-[4px] pr-2"
           style={{ paddingLeft: 4 + depth * 12 }}
         >
-          <span className="w-[10px] shrink-0" />
-          <FileCode2 size={11} strokeWidth={1.7} className="shrink-0 text-[#b3aab6]" />
-          <span className="truncate font-sans text-[11.5px] text-[#6f6572]">
+          <span className="w-[13px] shrink-0" />
+          <FileCode2 size={13} strokeWidth={1.7} className="shrink-0 text-[#b3aab6]" />
+          <span className="truncate font-sans text-[13.5px] text-[#6f6572]">
             {file.path.split("/").pop()}
           </span>
         </div>
@@ -169,22 +169,22 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* left column */}
         <div className="flex flex-col gap-4">
-          <section className="rounded-card border border-line bg-surface p-5">
+          <section className="rounded-card border border-line bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-[15px] font-semibold text-ink">About</h2>
+              <h2 className="font-display text-[17px] font-semibold text-ink">About</h2>
               {!repo.description && repo.summary && (
-                <span className="type-eyebrow">Generated from code</span>
+                <span className="font-sans text-[12px] text-muted">Generated from code</span>
               )}
             </div>
-            <p className="type-body mt-2 !text-[13.5px]">
+            <p className="mt-2.5 font-sans text-[15px] leading-[1.65] text-muted">
               {repo.description ||
                 repo.summary ||
                 "This repository has no description on GitHub yet."}
             </p>
             {repo.stack.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-3.5 flex flex-wrap gap-2">
                 {repo.stack.map((s) => (
-                  <Chip key={s} tone="neutral">
+                  <Chip key={s} tone="neutral" className="!text-[12.5px]">
                     {s}
                   </Chip>
                 ))}
@@ -192,12 +192,12 @@ export default function Overview() {
             )}
           </section>
 
-          <section className="rounded-card border border-line bg-surface p-5">
+          <section className="rounded-card border border-line bg-surface p-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[15px] font-semibold text-ink">
+              <h2 className="font-display text-[17px] font-semibold text-ink">
                 Directory structure
               </h2>
-              <span className="type-eyebrow">
+              <span className="font-sans text-[13px] text-muted">
                 {files ? `${files.length} indexed files` : "—"}
               </span>
             </div>
@@ -205,15 +205,15 @@ export default function Overview() {
               <ErrorState className="mt-3" message={error} />
             ) : files === null ? (
               <div className="mt-3 flex items-center gap-2 text-muted">
-                <Loader2 size={12} className="animate-spin text-rose" />
-                <span className="type-eyebrow">Reading the tree…</span>
+                <Loader2 size={14} className="animate-spin text-rose" />
+                <span className="font-sans text-[13.5px]">Reading the tree…</span>
               </div>
             ) : files.length === 0 ? (
-              <p className="type-body mt-3 !text-[13px]">
+              <p className="mt-3 font-sans text-[14.5px] text-muted">
                 The file tree appears here once indexing finishes.
               </p>
             ) : (
-              <div className="mt-2 max-h-[320px] overflow-auto mock-scroll">
+              <div className="mt-3 max-h-[360px] overflow-auto mock-scroll">
                 {tree && <TreeBranch node={tree} />}
               </div>
             )}
@@ -222,16 +222,16 @@ export default function Overview() {
 
         {/* right column */}
         <div className="flex flex-col gap-4">
-          <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="flex items-center gap-1.5 font-display text-[15px] font-semibold text-ink">
-              <Layers size={13} className="text-[#a9a0ab]" />
+          <section className="rounded-card border border-line bg-surface p-6">
+            <h2 className="flex items-center gap-2 font-display text-[17px] font-semibold text-ink">
+              <Layers size={15} className="text-[#a9a0ab]" />
               Languages
             </h2>
             {languages.length === 0 ? (
-              <p className="type-body mt-2 !text-[13px]">No languages detected yet.</p>
+              <p className="mt-2.5 font-sans text-[14.5px] text-muted">No languages detected yet.</p>
             ) : (
               <>
-                <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-line">
+                <div className="mt-3.5 flex h-2 w-full overflow-hidden rounded-full bg-line">
                   {languages.map((l, i) => (
                     <span
                       key={l.name}
@@ -243,17 +243,17 @@ export default function Overview() {
                     />
                   ))}
                 </div>
-                <ul className="mt-3 flex flex-col gap-1.5">
+                <ul className="mt-3.5 flex flex-col gap-2">
                   {languages.map((l, i) => (
-                    <li key={l.name} className="flex items-center gap-2">
+                    <li key={l.name} className="flex items-center gap-2.5">
                       <span
                         className={clsx(
-                          "h-1.5 w-1.5 rounded-full",
+                          "h-2 w-2 rounded-full",
                           ["bg-rose", "bg-lilac", "bg-sage", "bg-tan", "bg-[#c3bbc6]", "bg-ink/40"][i % 6],
                         )}
                       />
-                      <span className="font-sans text-[12px] text-[#5f5462]">{l.name}</span>
-                      <span className="ml-auto font-mono text-[10px] text-muted">{l.pct}%</span>
+                      <span className="font-sans text-[14px] text-[#5f5462]">{l.name}</span>
+                      <span className="ml-auto font-mono text-[12.5px] text-muted">{l.pct}%</span>
                     </li>
                   ))}
                 </ul>
@@ -261,17 +261,17 @@ export default function Overview() {
             )}
           </section>
 
-          <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="flex items-center gap-1.5 font-display text-[15px] font-semibold text-ink">
-              <GitBranch size={13} className="text-[#a9a0ab]" />
+          <section className="rounded-card border border-line bg-surface p-6">
+            <h2 className="flex items-center gap-2 font-display text-[17px] font-semibold text-ink">
+              <GitBranch size={15} className="text-[#a9a0ab]" />
               Entry points
             </h2>
             {repo.entry_points.length === 0 ? (
-              <p className="type-body mt-2 !text-[13px]">None detected.</p>
+              <p className="mt-2.5 font-sans text-[14.5px] text-muted">None detected.</p>
             ) : (
-              <ul className="mt-2 flex flex-col gap-1">
+              <ul className="mt-3 flex flex-col gap-1.5">
                 {repo.entry_points.map((p) => (
-                  <li key={p} className="font-mono text-[11px] text-[#5f5462]">
+                  <li key={p} className="font-mono text-[13px] text-[#5f5462]">
                     {p}
                   </li>
                 ))}
@@ -279,12 +279,12 @@ export default function Overview() {
             )}
           </section>
 
-          <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="flex items-center gap-1.5 font-display text-[15px] font-semibold text-ink">
-              <Sparkles size={13} className="text-rose" />
+          <section className="rounded-card border border-line bg-surface p-6">
+            <h2 className="flex items-center gap-2 font-display text-[17px] font-semibold text-ink">
+              <Sparkles size={15} className="text-rose" />
               Key modules
             </h2>
-            <p className="type-eyebrow mt-0.5">
+            <p className="mt-1 font-sans text-[13px] text-muted">
               {keyModules.length > 0
                 ? "Most depended-upon files"
                 : files && files.length > 0
@@ -293,33 +293,33 @@ export default function Overview() {
             </p>
             {keyModules.length === 0 ? (
               files && files.length > 0 ? (
-                <ul className="mt-2.5 flex flex-col gap-1.5">
+                <ul className="mt-3 flex flex-col gap-2">
                   {files.slice(0, 6).map((f) => (
                     <li key={f.path} className="flex items-center gap-2">
-                      <FileCode2 size={11} className="shrink-0 text-[#b3aab6]" />
-                      <span className="truncate font-mono text-[10.5px] text-[#5f5462]">
+                      <FileCode2 size={13} className="shrink-0 text-[#b3aab6]" />
+                      <span className="truncate font-mono text-[13px] text-[#5f5462]">
                         {f.path}
                       </span>
-                      <span className="ml-auto shrink-0 rounded-chip bg-canvas px-1.5 py-px font-mono text-[9px] text-muted">
+                      <span className="ml-auto shrink-0 rounded-chip bg-canvas px-2 py-0.5 font-mono text-[11.5px] text-muted">
                         standalone
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="type-body mt-2 !text-[13px]">
+                <p className="mt-2.5 font-sans text-[14.5px] text-muted">
                   Dependency counts appear after indexing.
                 </p>
               )
             ) : (
-              <ul className="mt-2.5 flex flex-col gap-1.5">
+              <ul className="mt-3 flex flex-col gap-2">
                 {keyModules.map((m) => (
                   <li key={m.path} className="flex items-center gap-2">
-                    <FileCode2 size={11} className="shrink-0 text-[#b3aab6]" />
-                    <span className="truncate font-mono text-[10.5px] text-[#5f5462]">
+                    <FileCode2 size={13} className="shrink-0 text-[#b3aab6]" />
+                    <span className="truncate font-mono text-[13px] text-[#5f5462]">
                       {m.path}
                     </span>
-                    <span className="ml-auto shrink-0 rounded-chip bg-canvas px-1.5 py-px font-mono text-[9px] text-muted">
+                    <span className="ml-auto shrink-0 rounded-chip bg-canvas px-2 py-0.5 font-mono text-[11.5px] text-muted">
                       {m.count}
                     </span>
                   </li>
@@ -328,7 +328,7 @@ export default function Overview() {
             )}
             <Link
               to="architecture"
-              className="mt-3 inline-flex items-center gap-1 font-sans text-[12px] font-medium text-ink underline underline-offset-2"
+              className="mt-4 inline-flex items-center gap-1 font-sans text-[14px] font-medium text-ink underline underline-offset-2"
             >
               Open the architecture map
             </Link>

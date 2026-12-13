@@ -85,13 +85,13 @@ export default function Docs() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-[16px] font-semibold text-ink">
+          <h2 className="font-display text-[18px] font-semibold text-ink">
             Generated documentation
           </h2>
-          <p className="type-eyebrow mt-0.5">
+          <p className="mt-0.5 font-sans text-[13px] text-muted">
             {doc
               ? `Generated ${new Date(doc.generated_at).toLocaleString()}`
               : "Nothing generated yet"}
@@ -103,17 +103,17 @@ export default function Docs() {
               <button
                 type="button"
                 onClick={() => void copy()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12px] text-muted transition-colors hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-surface px-3 font-sans text-[13.5px] text-muted transition-colors hover:text-ink"
               >
-                {copied ? <Check size={12} className="text-sage" /> : <Copy size={12} />}
+                {copied ? <Check size={14} className="text-sage" /> : <Copy size={14} />}
                 {copied ? "Copied" : "Copy"}
               </button>
               <button
                 type="button"
                 onClick={download}
-                className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12px] text-muted transition-colors hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-surface px-3 font-sans text-[13.5px] text-muted transition-colors hover:text-ink"
               >
-                <Download size={12} />
+                <Download size={14} />
                 Export .md
               </button>
             </>
@@ -122,9 +122,9 @@ export default function Docs() {
             type="button"
             onClick={() => void generate()}
             disabled={busy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-btn bg-ink px-3 font-sans text-[12.5px] font-medium text-surface transition-colors hover:bg-[#413647] disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-3.5 font-sans text-[13.5px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-60"
           >
-            {busy ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {doc ? "Regenerate" : "Generate docs"}
           </button>
         </div>
@@ -134,37 +134,37 @@ export default function Docs() {
 
       {loading ? (
         <div className="flex items-center gap-2 py-8 text-muted">
-          <Loader2 size={14} className="animate-spin text-rose" />
-          <span className="type-body !text-[13px]">Checking for existing docs…</span>
+          <Loader2 size={16} className="animate-spin text-rose" />
+          <span className="font-sans text-[14.5px]">Checking for existing docs…</span>
         </div>
       ) : !doc ? (
-        <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
-          <FileText size={22} className="text-[#c3bbc6]" />
-          <p className="font-display text-[15px] font-semibold text-ink">
+        <div className="flex flex-col items-center gap-2.5 rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
+          <FileText size={26} className="text-[#c3bbc6]" />
+          <p className="font-display text-[18px] font-semibold text-ink">
             No documentation yet
           </p>
-          <p className="type-body max-w-[380px] !text-[13px]">
+          <p className="max-w-[420px] font-sans text-[14.5px] leading-[1.6] text-muted">
             Generate a structured overview covering the project, its
             architecture, directory layout, modules and workflows.
           </p>
         </div>
       ) : (
-        <article className="rounded-card border border-line bg-surface p-6">
-          <h3 className="font-display text-[20px] font-semibold tracking-[-0.03em] text-ink">
+        <article className="rounded-card border border-line bg-surface p-7">
+          <h3 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">
             {doc.title}
           </h3>
-          <div className="mt-4 flex flex-col gap-5">
+          <div className="mt-5 flex flex-col gap-6">
             {doc.sections.map((s, i) => (
               <section key={s.title}>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-[#c3bbc6]">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono text-[12px] text-[#a98bae]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h4 className="font-display text-[14px] font-semibold text-ink">
+                  <h4 className="font-display text-[17px] font-semibold text-ink">
                     {s.title}
                   </h4>
                 </div>
-                <div className="type-body mt-1.5 whitespace-pre-wrap !text-[13px]">
+                <div className="mt-2 whitespace-pre-wrap font-sans text-[15px] leading-[1.7] text-muted">
                   {s.body}
                 </div>
               </section>

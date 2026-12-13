@@ -199,17 +199,17 @@ export default function ImportRepo() {
     <div className="flex flex-col gap-6">
       <Link
         to="/app"
-        className="inline-flex w-fit items-center gap-1.5 font-sans text-[12.5px] text-muted transition-colors hover:text-ink"
+        className="inline-flex w-fit items-center gap-1.5 font-sans text-[14px] text-muted transition-colors hover:text-ink"
       >
-        <ArrowLeft size={13} />
+        <ArrowLeft size={14} />
         Back to repositories
       </Link>
 
       <div>
-        <h1 className="font-display text-[26px] font-semibold tracking-[-0.04em] text-ink">
+        <h1 className="font-display text-[30px] font-semibold tracking-[-0.04em] text-ink">
           Import a repository
         </h1>
-        <p className="type-body mt-1 !text-[13.5px]">
+        <p className="mt-1 font-sans text-[15px] text-muted">
           Understand any codebase — even one you didn’t write. Analyse any public
           GitHub repository by URL, or connect your GitHub account.
         </p>
@@ -218,7 +218,7 @@ export default function ImportRepo() {
       {/* Mode tabs */}
       {!importing && (
         <div
-          className="flex flex-wrap gap-2 border-b border-line pb-3"
+          className="flex flex-wrap gap-2.5 border-b border-line pb-3.5"
           role="tablist"
           aria-label="Import method"
         >
@@ -231,13 +231,13 @@ export default function ImportRepo() {
               setTab("public");
             }}
             className={clsx(
-              "inline-flex h-9 items-center gap-2 rounded-btn border px-3.5 font-sans text-[13px] font-medium transition-colors",
+              "inline-flex h-10 items-center gap-2 rounded-btn border px-4 font-sans text-[14px] font-medium transition-colors",
               tab === "public"
                 ? "border-rose/60 bg-blush text-ink"
                 : "border-line bg-surface text-muted hover:text-ink",
             )}
           >
-            <Globe size={13} className={tab === "public" ? "text-rose" : "text-muted"} />
+            <Globe size={15} className={tab === "public" ? "text-rose" : "text-muted"} />
             Public GitHub URL
           </button>
 
@@ -250,13 +250,13 @@ export default function ImportRepo() {
               setTab("github");
             }}
             className={clsx(
-              "inline-flex h-9 items-center gap-2 rounded-btn border px-3.5 font-sans text-[13px] font-medium transition-colors",
+              "inline-flex h-10 items-center gap-2 rounded-btn border px-4 font-sans text-[14px] font-medium transition-colors",
               tab === "github"
                 ? "border-rose/60 bg-blush text-ink"
                 : "border-line bg-surface text-muted hover:text-ink",
             )}
           >
-            <FolderGit2 size={13} className={tab === "github" ? "text-rose" : "text-muted"} />
+            <FolderGit2 size={15} className={tab === "github" ? "text-rose" : "text-muted"} />
             Connected GitHub account
           </button>
         </div>
@@ -266,36 +266,39 @@ export default function ImportRepo() {
 
       {importing && progress && (
         <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Loader2 size={15} className="animate-spin text-rose" />
-            <p className="font-display text-[15px] font-semibold text-ink">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Loader2 size={17} className="animate-spin text-rose" />
+            <p className="font-display text-[17px] font-semibold text-ink">
               Indexing {progress.full_name}
             </p>
-            <Chip tone={progress.visibility === "private" ? "rose" : "sage"}>
+            <Chip
+              tone={progress.visibility === "private" ? "rose" : "sage"}
+              className="!text-[12px]"
+            >
               {progress.visibility === "private" ? (
-                <Lock size={9} />
+                <Lock size={11} />
               ) : (
-                <Globe size={9} />
+                <Globe size={11} />
               )}
               {progress.visibility === "private" ? "Private" : "Public"}
             </Chip>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1">
-              <GitBranch size={10} />
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[12.5px] text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <GitBranch size={12} />
               {progress.default_branch}
             </span>
             {progress.commit_sha && (
               <span>commit {progress.commit_sha.slice(0, 7)}</span>
             )}
           </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-line">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
             <div
               className="h-full rounded-full bg-rose transition-all duration-700"
               style={{ width: progress.status === "ready" ? "100%" : "60%" }}
             />
           </div>
-          <p className="type-body !text-[12.5px]">
+          <p className="type-body !text-[14px]">
             {progress.file_count > 0
               ? `${progress.file_count} files read so far…`
               : "Fetching the repository tree and source files…"}
@@ -309,25 +312,25 @@ export default function ImportRepo() {
           onSubmit={handlePublicImport}
           className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6"
         >
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-[16px] font-semibold text-ink">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-[18px] font-semibold text-ink">
                 Analyse any public GitHub repository
               </h2>
-              <Chip tone="sage">No GitHub login required</Chip>
+              <Chip tone="sage" className="!text-[12px]">No GitHub login required</Chip>
             </div>
-            <p className="type-body !text-[13px]">
+            <p className="font-sans text-[14.5px] leading-[1.6] text-muted">
               Paste any public GitHub repository URL — owned by you, another developer,
               or an organization. Archly validates the URL, confirms public access, and
               builds the full architecture workspace.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <div className="relative flex-1">
               <Link2
-                size={14}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b3aab6]"
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3aab6]"
               />
               <input
                 type="text"
@@ -335,21 +338,21 @@ export default function ImportRepo() {
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/owner/repository"
                 aria-label="GitHub repository URL"
-                className="h-10 w-full rounded-btn border border-line bg-canvas pl-9 pr-3 font-sans text-[13.5px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:bg-surface focus:outline-none"
+                className="h-11 w-full rounded-btn border border-line bg-canvas pl-10 pr-3.5 font-sans text-[15px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:bg-surface focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={!repoUrl.trim()}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-btn bg-ink px-4 font-sans text-[13px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-btn bg-ink px-5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
             >
               Import &amp; analyse
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={15} />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="type-eyebrow">Try a public repository:</span>
+            <span className="font-sans text-[12.5px] text-muted">Try a public repository:</span>
             {publicExamples.map((example) => (
               <button
                 key={example}
@@ -358,7 +361,7 @@ export default function ImportRepo() {
                   setError(null);
                   setRepoUrl(example);
                 }}
-                className="rounded-chip border border-line bg-canvas px-2 py-1 font-mono text-[10.5px] text-muted transition-colors hover:border-rose/50 hover:text-ink"
+                className="rounded-chip border border-line bg-canvas px-2.5 py-1 font-mono text-[12px] text-muted transition-colors hover:border-rose/50 hover:text-ink"
               >
                 {example.replace("https://github.com/", "")}
               </button>
@@ -372,9 +375,9 @@ export default function ImportRepo() {
         <div className="flex flex-col gap-4">
           {connState && !connState.oauthConfigured && !connState.connected && (
             <SetupNotice title="GitHub OAuth isn’t configured yet">
-              Set <code className="font-mono text-[12px]">GITHUB_CLIENT_ID</code> and{" "}
-              <code className="font-mono text-[12px]">GITHUB_CLIENT_SECRET</code> in{" "}
-              <code className="font-mono text-[12px]">.env</code> on the server to let
+              Set <code className="font-mono text-[13px]">GITHUB_CLIENT_ID</code> and{" "}
+              <code className="font-mono text-[13px]">GITHUB_CLIENT_SECRET</code> in{" "}
+              <code className="font-mono text-[13px]">.env</code> on the server to let
               users authorize their GitHub account. You can still analyse any public
               repository using the <strong>Public GitHub URL</strong> tab without OAuth.
             </SetupNotice>
@@ -382,37 +385,37 @@ export default function ImportRepo() {
 
           {connState?.oauthConfigured && !connState.connected && (
             <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
-              <div className="flex flex-col gap-1">
-                <h2 className="font-display text-[16px] font-semibold text-ink">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="font-display text-[18px] font-semibold text-ink">
                   Connect your GitHub account
                 </h2>
-                <p className="type-body !text-[13px]">
+                <p className="type-body !text-[14.5px]">
                   Authorize Archly to list repositories you own or collaborate on.
                   Your GitHub token stays encrypted on the server and is never exposed
                   to the browser.
                 </p>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-btn border border-line bg-canvas p-3">
+              <label className="flex cursor-pointer items-start gap-3 rounded-btn border border-line bg-canvas p-3.5">
                 <input
                   type="checkbox"
                   checked={includePrivate}
                   onChange={(e) => setIncludePrivate(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-line accent-rose"
+                  className="mt-1 h-4 w-4 rounded border-line accent-rose"
                 />
                 <span className="flex flex-col gap-0.5">
-                  <span className="font-sans text-[13px] font-medium text-ink">
+                  <span className="font-sans text-[14.5px] font-medium text-ink">
                     Include private repositories
                   </span>
-                  <span className="type-body !text-[12px]">
-                    Requests GitHub <code className="font-mono text-[11px]">repo</code>{" "}
+                  <span className="type-body !text-[13.5px]">
+                    Requests GitHub <code className="font-mono text-[12.5px]">repo</code>{" "}
                     permission. Leave unchecked to authorize public repositories only.
                   </span>
                 </span>
               </label>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="type-eyebrow">
+                <span className="type-eyebrow !text-[12px]">
                   {includePrivate
                     ? "Scope: public + private repositories"
                     : "Scope: public repositories only"}
@@ -421,11 +424,11 @@ export default function ImportRepo() {
                   type="button"
                   onClick={() => void handleConnectGithub(includePrivate)}
                   disabled={authorizing}
-                  className="inline-flex h-10 items-center gap-2 rounded-btn bg-ink px-4 font-sans text-[13px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-2 rounded-btn bg-ink px-4.5 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
                 >
-                  {authorizing && <Loader2 size={14} className="animate-spin" />}
+                  {authorizing && <Loader2 size={15} className="animate-spin" />}
                   Authorize GitHub
-                  <ArrowUpRight size={14} />
+                  <ArrowUpRight size={15} />
                 </button>
               </div>
             </div>
@@ -433,31 +436,32 @@ export default function ImportRepo() {
 
           {connState?.connected && connState.connection && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3">
-                <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-5 py-3.5">
+                <div className="flex items-center gap-3">
                   {connState.connection.avatar_url ? (
                     <img
                       src={connState.connection.avatar_url}
                       alt={connState.connection.github_login}
-                      className="h-7 w-7 rounded-full border border-line"
+                      className="h-8 w-8 rounded-full border border-line"
                     />
                   ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blush font-sans text-[11px] font-semibold text-ink">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blush font-sans text-[13px] font-semibold text-ink">
                       {connState.connection.github_login[0]?.toUpperCase()}
                     </span>
                   )}
                   <div className="flex flex-col">
-                    <div className="flex items-center gap-2">
-                      <span className="font-sans text-[13px] font-medium text-ink">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-sans text-[15px] font-medium text-ink">
                         @{connState.connection.github_login}
                       </span>
                       <Chip
                         tone={connState.connection.has_private_scope ? "rose" : "sage"}
+                        className="!text-[12px]"
                       >
                         {connState.connection.has_private_scope ? (
-                          <Lock size={9} />
+                          <Lock size={11} />
                         ) : (
-                          <Globe size={9} />
+                          <Globe size={11} />
                         )}
                         {connState.connection.has_private_scope
                           ? "Public + Private access"
@@ -473,9 +477,9 @@ export default function ImportRepo() {
                       type="button"
                       onClick={() => void handleConnectGithub(true)}
                       disabled={authorizing}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-canvas px-2.5 font-sans text-[12px] font-medium text-ink transition-colors hover:border-rose/60"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-canvas px-3 font-sans text-[13.5px] font-medium text-ink transition-colors hover:border-rose/60"
                     >
-                      <Lock size={11} />
+                      <Lock size={13} />
                       Grant private access
                     </button>
                   )}
@@ -483,9 +487,9 @@ export default function ImportRepo() {
                     type="button"
                     onClick={() => void handleDisconnectGithub()}
                     disabled={disconnecting}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12px] text-muted transition-colors hover:text-ink disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-surface px-3 font-sans text-[13.5px] text-muted transition-colors hover:text-ink disabled:opacity-50"
                   >
-                    <Unplug size={11} />
+                    <Unplug size={13} />
                     Disconnect
                   </button>
                 </div>
@@ -493,22 +497,22 @@ export default function ImportRepo() {
 
               <div className="relative">
                 <Search
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b3aab6]"
+                  size={16}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3aab6]"
                 />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search your accessible repositories…"
-                  className="h-10 w-full rounded-btn border border-line bg-surface pl-9 pr-3 font-sans text-[13.5px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:outline-none"
+                  className="h-11 w-full rounded-btn border border-line bg-surface pl-10 pr-4 font-sans text-[14.5px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:outline-none"
                 />
               </div>
 
               {loadingRepos && repos === null && (
-                <div className="flex items-center gap-2 py-6 text-muted">
-                  <Loader2 size={14} className="animate-spin text-rose" />
-                  <span className="type-body !text-[13px]">
+                <div className="flex items-center gap-2.5 py-6 text-muted">
+                  <Loader2 size={16} className="animate-spin text-rose" />
+                  <span className="type-body !text-[14.5px]">
                     Loading repositories from your GitHub account…
                   </span>
                 </div>
@@ -546,16 +550,16 @@ export default function ImportRepo() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate font-sans text-[13px] font-medium text-ink">
+                          <span className="truncate font-sans text-[14.5px] font-medium text-ink">
                             {r.full_name}
                           </span>
-                          <Chip tone={r.private ? "rose" : "neutral"} className="!py-0 !text-[9.5px]">
-                            {r.private ? <Lock size={8} /> : <Globe size={8} />}
+                          <Chip tone={r.private ? "rose" : "neutral"} className="!py-0.5 !text-[11.5px]">
+                            {r.private ? <Lock size={10} /> : <Globe size={10} />}
                             {r.private ? "Private" : "Public"}
                           </Chip>
                         </span>
                         {r.description && (
-                          <span className="mt-0.5 block truncate font-sans text-[11.5px] text-muted">
+                          <span className="mt-0.5 block truncate font-sans text-[13px] text-muted">
                             {r.description}
                           </span>
                         )}
@@ -566,7 +570,7 @@ export default function ImportRepo() {
               )}
 
               <div className="flex items-center justify-between border-t border-line pt-4">
-                <p className="type-eyebrow">
+                <p className="type-eyebrow !text-[12px]">
                   {selected
                     ? `Selected: ${selected}`
                     : "Select a repository to continue"}
@@ -575,7 +579,7 @@ export default function ImportRepo() {
                   type="button"
                   onClick={() => void handleGithubImport()}
                   disabled={!selected}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-ink px-3.5 font-sans text-[12.5px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-btn bg-ink px-4 font-sans text-[14px] font-medium text-surface transition-colors hover:bg-rose disabled:opacity-50"
                 >
                   Import &amp; analyse
                 </button>

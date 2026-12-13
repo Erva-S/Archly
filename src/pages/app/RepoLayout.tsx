@@ -101,36 +101,36 @@ export default function RepoLayout() {
         <div className="min-w-0">
           <Link
             to="/app"
-            className="inline-flex items-center gap-1.5 font-sans text-[12px] text-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-1.5 font-sans text-[14px] text-muted transition-colors hover:text-ink"
           >
-            <ArrowLeft size={12} />
+            <ArrowLeft size={14} />
             Repositories
           </Link>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[24px] font-semibold tracking-[-0.04em] text-ink">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-[28px] font-semibold tracking-[-0.04em] text-ink sm:text-[32px]">
               {repo.full_name}
             </h1>
-            <Chip tone={repo.visibility === "private" ? "rose" : "neutral"}>
-              {repo.visibility === "private" ? <Lock size={9} /> : <Globe size={9} />}
+            <Chip tone={repo.visibility === "private" ? "rose" : "neutral"} className="!text-[12px]">
+              {repo.visibility === "private" ? <Lock size={11} /> : <Globe size={11} />}
               {repo.visibility === "private" ? "Private" : "Public"}
             </Chip>
             <StatusChip status={repo.status} />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-1 font-mono text-[10.5px] text-muted">
-              <GitBranch size={10} />
+          <div className="mt-1.5 flex flex-wrap items-center gap-3.5">
+            <span className="flex items-center gap-1 font-mono text-[12.5px] text-muted">
+              <GitBranch size={12} />
               {repo.default_branch}
             </span>
             {repo.commit_sha && (
-              <span className="font-mono text-[10.5px] text-muted">
+              <span className="font-mono text-[12.5px] text-muted">
                 @{repo.commit_sha.slice(0, 7)}
               </span>
             )}
-            <span className="type-eyebrow">
+            <span className="font-sans text-[13px] text-muted">
               {repo.file_count > 0 ? `${repo.file_count} files indexed` : "Awaiting index"}
             </span>
             {repo.indexed_at && (
-              <span className="type-eyebrow">
+              <span className="font-sans text-[13px] text-muted">
                 Indexed {new Date(repo.indexed_at).toLocaleString()}
               </span>
             )}
@@ -142,31 +142,31 @@ export default function RepoLayout() {
             type="button"
             onClick={() => void reanalyze()}
             disabled={reanalyzing || repo.status === "indexing" || repo.status === "pending"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-ink transition-colors hover:border-rose/60 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-surface px-3.5 font-sans text-[13.5px] text-ink transition-colors hover:border-rose/60 disabled:opacity-50"
           >
             {reanalyzing ? (
-              <Loader2 size={12} className="animate-spin text-rose" />
+              <Loader2 size={13} className="animate-spin text-rose" />
             ) : (
-              <RefreshCw size={12} />
+              <RefreshCw size={13} />
             )}
             Re-analyse
           </button>
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-btn border border-line bg-surface px-2.5 font-sans text-[12.5px] text-muted transition-colors hover:text-ink"
+            className="inline-flex h-9 items-center gap-1.5 rounded-btn border border-line bg-surface px-3.5 font-sans text-[13.5px] text-muted transition-colors hover:text-ink"
           >
             {refreshing ? (
-              <Loader2 size={12} className="animate-spin" />
+              <Loader2 size={13} className="animate-spin" />
             ) : (
-              <RefreshCw size={12} />
+              <RefreshCw size={13} />
             )}
             Refresh
           </button>
         </div>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-line no-scrollbar" aria-label="Repository">
+      <nav className="flex gap-1.5 overflow-x-auto border-b border-line no-scrollbar" aria-label="Repository">
         {tabs.map((t) => (
           <NavLink
             key={t.label}
@@ -174,7 +174,7 @@ export default function RepoLayout() {
             end={t.end}
             className={({ isActive }) =>
               clsx(
-                "relative shrink-0 px-3 py-2.5 font-sans text-[13px] transition-colors",
+                "relative shrink-0 px-3.5 py-3 font-sans text-[15px] transition-colors",
                 isActive
                   ? "font-medium text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full after:bg-rose"
                   : "text-muted hover:text-ink",

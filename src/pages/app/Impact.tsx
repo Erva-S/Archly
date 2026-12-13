@@ -74,25 +74,25 @@ export default function Impact() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[280px_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[310px_1fr]">
       {/* file picker */}
-      <aside className="flex h-[520px] flex-col overflow-hidden rounded-card border border-line bg-surface">
-        <div className="border-b border-line p-2.5">
+      <aside className="flex h-[560px] flex-col overflow-hidden rounded-card border border-line bg-surface">
+        <div className="border-b border-line p-3">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a file…"
-            className="h-8 w-full rounded-btn border border-line bg-canvas px-2.5 font-sans text-[12px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:outline-none"
+            className="h-9 w-full rounded-btn border border-line bg-canvas px-3 font-sans text-[14px] text-ink placeholder:text-[#b3aab6] focus:border-rose focus:outline-none"
           />
         </div>
-        <div className="flex-1 overflow-auto mock-scroll p-1.5">
+        <div className="flex-1 overflow-auto p-2 mock-scroll">
           {files === null ? (
             <div className="flex items-center gap-2 p-2 text-muted">
-              <Loader2 size={12} className="animate-spin text-rose" />
-              <span className="type-eyebrow">Loading…</span>
+              <Loader2 size={14} className="animate-spin text-rose" />
+              <span className="font-sans text-[13.5px]">Loading…</span>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="type-eyebrow p-2">No files match.</p>
+            <p className="p-2 font-sans text-[13.5px] text-muted">No files match.</p>
           ) : (
             filtered.map((f) => (
               <button
@@ -100,12 +100,12 @@ export default function Impact() {
                 type="button"
                 onClick={() => void analyse(f.path)}
                 className={clsx(
-                  "flex w-full items-center gap-1.5 rounded-chip px-1.5 py-1 text-left transition-colors",
+                  "flex w-full items-center gap-2 rounded-chip px-2 py-1.5 text-left transition-colors",
                   path === f.path ? "bg-blush" : "hover:bg-canvas",
                 )}
               >
-                <FileCode2 size={10} className="shrink-0 text-[#b3aab6]" />
-                <span className="truncate font-mono text-[10.5px] text-[#5f5462]">
+                <FileCode2 size={13} className="shrink-0 text-[#b3aab6]" />
+                <span className="truncate font-mono text-[13px] text-[#5f5462]">
                   {f.path}
                 </span>
               </button>
@@ -119,12 +119,12 @@ export default function Impact() {
         {error && <ErrorState message={error} />}
 
         {!path && !error && (
-          <div className="flex h-[520px] flex-col items-center justify-center gap-2 rounded-card border border-dashed border-line bg-surface px-6 text-center">
-            <Waypoints size={22} className="text-[#c3bbc6]" />
-            <p className="font-display text-[15px] font-semibold text-ink">
+          <div className="flex h-[560px] flex-col items-center justify-center gap-2.5 rounded-card border border-dashed border-line bg-surface px-6 text-center">
+            <Waypoints size={26} className="text-[#c3bbc6]" />
+            <p className="font-display text-[18px] font-semibold text-ink">
               Pick a file to trace
             </p>
-            <p className="type-body max-w-[360px] !text-[13px]">
+            <p className="max-w-[400px] font-sans text-[14.5px] leading-[1.6] text-muted">
               Archly walks the dependency graph to find what a change could
               touch — and marks clearly what is verified versus suggested.
             </p>
@@ -132,88 +132,90 @@ export default function Impact() {
         )}
 
         {busy && (
-          <div className="flex h-[520px] items-center justify-center gap-2 rounded-card border border-line bg-surface">
-            <Loader2 size={15} className="animate-spin text-rose" />
-            <span className="type-body !text-[13px]">Tracing the ripple effect…</span>
+          <div className="flex h-[560px] items-center justify-center gap-2.5 rounded-card border border-line bg-surface">
+            <Loader2 size={17} className="animate-spin text-rose" />
+            <span className="font-sans text-[15px] text-muted">Tracing the ripple effect…</span>
           </div>
         )}
 
         {result && !busy && (
-          <div className="flex flex-col gap-3">
-            <div className="rounded-card border border-line bg-surface p-4">
-              <p className="type-eyebrow uppercase tracking-[0.1em]">Selected file</p>
-              <p className="mt-1 font-mono text-[12px] font-medium text-ink">{result.file}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Chip tone="rose">{result.direct.length} direct</Chip>
-                <Chip tone="lilac">{result.indirect.length} indirect</Chip>
-                <Chip tone="sage">{result.tests.length} tests</Chip>
-                <Chip tone="tan">{result.routes.length} routes</Chip>
+          <div className="flex flex-col gap-4">
+            <div className="rounded-card border border-line bg-surface p-5">
+              <p className="font-sans text-[12px] uppercase tracking-[0.08em] text-muted">
+                Selected file
+              </p>
+              <p className="mt-1 font-mono text-[14.5px] font-medium text-ink">{result.file}</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Chip tone="rose" className="!text-[12.5px]">{result.direct.length} direct</Chip>
+                <Chip tone="lilac" className="!text-[12.5px]">{result.indirect.length} indirect</Chip>
+                <Chip tone="sage" className="!text-[12.5px]">{result.tests.length} tests</Chip>
+                <Chip tone="tan" className="!text-[12.5px]">{result.routes.length} routes</Chip>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <Panel
                 title="Direct dependents"
-                icon={<FileCode2 size={12} />}
+                icon={<FileCode2 size={14} />}
                 items={result.direct}
                 empty="Nothing imports this file directly."
                 verified
               />
               <Panel
                 title="Indirect dependents"
-                icon={<Waypoints size={12} />}
+                icon={<Waypoints size={14} />}
                 items={result.indirect}
                 empty="No second-degree dependents."
                 verified
               />
               <Panel
                 title="Related tests"
-                icon={<FlaskConical size={12} />}
+                icon={<FlaskConical size={14} />}
                 items={result.tests}
                 empty="No test files reference this module."
                 verified
               />
               <Panel
                 title="Potentially affected routes"
-                icon={<Route size={12} />}
+                icon={<Route size={14} />}
                 items={result.routes}
                 empty="No route files appear in the dependency chain."
                 verified
               />
             </div>
 
-            <div className="rounded-card border border-[#efe1c9] bg-[#fbf7ef] p-4">
-              <div className="flex items-center gap-1.5">
-                <ShieldAlert size={12} className="text-[#a37f4d]" />
-                <p className="font-display text-[13.5px] font-semibold text-[#7a5f34]">
+            <div className="rounded-card border border-[#efe1c9] bg-[#fbf7ef] p-5">
+              <div className="flex items-center gap-2">
+                <ShieldAlert size={15} className="text-[#a37f4d]" />
+                <p className="font-display text-[16px] font-semibold text-[#7a5f34]">
                   Potential risks
                 </p>
-                <span className="ml-1 rounded-chip border border-[#efe1c9] bg-[#f8f1e6] px-1.5 py-px font-sans text-[9px] text-[#a37f4d]">
+                <span className="ml-1 rounded-chip border border-[#efe1c9] bg-[#f8f1e6] px-2 py-0.5 font-sans text-[11px] text-[#a37f4d]">
                   derived from the dependency map
                 </span>
               </div>
               {result.ai_notes && (
-                <p className="type-body mt-2 !text-[12.5px] text-[#7a6a4e]">
+                <p className="mt-2.5 font-sans text-[14.5px] leading-[1.65] text-[#7a6a4e]">
                   {result.ai_notes}
                 </p>
               )}
               {result.risks.length > 0 ? (
-                <ul className="mt-2 flex list-inside list-disc flex-col gap-1">
+                <ul className="mt-2.5 flex list-inside list-disc flex-col gap-1.5">
                   {result.risks.map((r) => (
-                    <li key={r} className="font-sans text-[12.5px] text-[#7a6a4e]">
+                    <li key={r} className="font-sans text-[14.5px] text-[#7a6a4e]">
                       {r}
                     </li>
                   ))}
                 </ul>
               ) : (
                 !result.ai_notes && (
-                  <p className="type-body mt-2 !text-[12.5px] text-[#7a6a4e]">
+                  <p className="mt-2.5 font-sans text-[14.5px] text-[#7a6a4e]">
                     No risk notes were generated for this file.
                   </p>
                 )
               )}
-              <p className="mt-2.5 flex items-center gap-1 font-sans text-[10.5px] text-[#a37f4d]">
-                <Sparkles size={9} />
+              <p className="mt-3 flex items-center gap-1.5 font-sans text-[12.5px] text-[#a37f4d]">
+                <Sparkles size={11} />
                 Suggestions from the model — not verified against the code.
               </p>
             </div>
@@ -238,23 +240,23 @@ function Panel({
   verified?: boolean;
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-4">
-      <div className="flex items-center gap-1.5">
+    <div className="rounded-card border border-line bg-surface p-5">
+      <div className="flex items-center gap-2">
         <span className="text-[#a9a0ab]">{icon}</span>
-        <p className="font-display text-[13px] font-semibold text-ink">{title}</p>
-        <span className="ml-auto font-mono text-[10px] text-muted">{items.length}</span>
+        <p className="font-display text-[15.5px] font-semibold text-ink">{title}</p>
+        <span className="ml-auto font-mono text-[12.5px] text-muted">{items.length}</span>
       </div>
       {verified && (
-        <span className="mt-1 inline-block rounded-chip border border-[#dbe7df] bg-[#eef3ef] px-1.5 py-px font-sans text-[9px] text-[#5c7d69]">
+        <span className="mt-1.5 inline-block rounded-chip border border-[#dbe7df] bg-[#eef3ef] px-2 py-0.5 font-sans text-[11px] text-[#5c7d69]">
           statically verified
         </span>
       )}
       {items.length === 0 ? (
-        <p className="type-body mt-2 !text-[12px]">{empty}</p>
+        <p className="mt-2.5 font-sans text-[14px] text-muted">{empty}</p>
       ) : (
-        <ul className="mt-2 flex max-h-[150px] flex-col gap-1 overflow-auto mock-scroll">
+        <ul className="mt-2.5 flex max-h-[160px] flex-col gap-1.5 overflow-auto mock-scroll">
           {items.map((i) => (
-            <li key={i} className="truncate font-mono text-[10.5px] text-[#5f5462]">
+            <li key={i} className="truncate font-mono text-[13px] text-[#5f5462]">
               {i}
             </li>
           ))}
